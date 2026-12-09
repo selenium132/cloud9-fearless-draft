@@ -1,0 +1,10 @@
+grid_data*/
+*_NOCOMMIT/
+.DS_Store
+node_modules/
+NOTES.md
+PLAN*.md
+rules_specifics_*.md
+docs/
+workflow-story/
+*.txt
