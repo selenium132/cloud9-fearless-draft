@@ -24,7 +24,7 @@ export function act(s, champ) {
 }
 export function endGame(s, winner) {
   if (s.cur.step < ORDER.length) throw new Error("draft not complete");
-  if (s.games.length >= s.bestOf) throw new Error("series complete");
+  if (seriesStatus(s).over) throw new Error("series complete");
   s.cur.winner = winner;
   const lockList = [...s.cur.picks.B, ...s.cur.picks.R];
   if (s.lockRule === "pickban") lockList.push(...s.cur.bans.B, ...s.cur.bans.R);
@@ -32,6 +32,27 @@ export function endGame(s, winner) {
   s.games.push(s.cur);
   s.cur = newGame();
   return s;
+}
+// Whose turn: {side, kind, step} or null when the 20-step draft is complete.
+export function nextStep(s) {
+  if (s.cur.step >= ORDER.length) return null;
+  const [side, kind] = ORDER[s.cur.step].split(":");
+  return { side, kind, step: s.cur.step };
+}
+// Undo the last ban/pick of the game in progress (finished games are not editable).
+export function undo(s) {
+  if (s.cur.step === 0) throw new Error("nothing to undo");
+  const [side, kind] = ORDER[s.cur.step - 1].split(":");
+  const c = (kind === "ban" ? s.cur.bans : s.cur.picks)[side].pop();
+  s.cur.step--;
+  return c;
+}
+// Wins per side and whether the series is decided (first to ceil(bestOf/2), or all games played).
+export function seriesStatus(s) {
+  const wins = { B: 0, R: 0 };
+  s.games.forEach(g => { if (g.winner in wins) wins[g.winner]++; });
+  const need = Math.ceil(s.bestOf / 2);
+  return { wins, need, over: wins.B >= need || wins.R >= need || s.games.length >= s.bestOf };
 }
 // Opponent tendency: pick/ban counts by game number from history rows {game, side, kind, champ}
 export function tendency(rows, team) {

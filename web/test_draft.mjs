@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { newSeries, act, endGame, available, poolSize, tendency, depletionAlert, banPriority, loadSeriesJson } from "./draft_state.js";
+import { newSeries, act, endGame, available, poolSize, tendency, depletionAlert, banPriority, loadSeriesJson, nextStep, undo, seriesStatus } from "./draft_state.js";
 import { buildSynthBo5, rolePools } from "./fixtures_synth.mjs";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -51,4 +51,18 @@ all2.forEach(c => assert.ok(s2.locked.has(c)));
 assert.equal(newSeries(pool, 3).lockRule, "pick");
 assert.equal(newSeries(pool, 3, { lockRule: "pick" }).lockRule, "pick");
 assert.throws(() => newSeries(pool, 3, { lockRule: "x" }), /unknown lockRule/);
+// nextStep / undo / seriesStatus
+const s3 = newSeries(pool, 3);
+assert.deepEqual(nextStep(s3), { side: "B", kind: "ban", step: 0 });
+assert.throws(() => undo(s3), /nothing to undo/);
+act(s3, "C0"); act(s3, "C1");
+assert.equal(undo(s3), "C1"); assert.equal(nextStep(s3).side, "R");
+assert.ok(available(s3).includes("C1"));
+for (let i = 0; i < 19; i++) act(s3, available(s3)[0]);
+assert.equal(nextStep(s3), null);
+endGame(s3, "B"); for (let i = 0; i < 20; i++) act(s3, available(s3)[0]);
+endGame(s3, "B");
+assert.deepEqual(seriesStatus(s3), { wins: { B: 2, R: 0 }, need: 2, over: true });
+for (let i = 0; i < 20; i++) act(s3, available(s3)[0]);
+assert.throws(() => endGame(s3, "R"), /series complete/);
 console.log("ok: fearless state machine tests passed");
