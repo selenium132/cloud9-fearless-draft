@@ -7,6 +7,9 @@
 <input type="file" id="f" accept=".json"> threshold <input id="t" type="number" value="6" min="0" style="width:4em"> games played <input id="g" type="number" value="2" min="0" max="4" style="width:4em">
  lock rule <select id="lr"><option value="pick">pick (only picks lock)</option><option value="pickban">pickban (bans lock too)</option></select>
 <table id="out"></table><h2>Ban priority</h2><ol id="bp"></ol>
+<h2>Live draft</h2>
+<p id="turn"></p><p id="ser"></p><p id="act"></p>
+<select id="ch"></select> <button id="do">Act</button> <button id="un">Undo</button> <span id="err"></span>
 <h2>Opponent tendency</h2>
 <p>Load a local rows JSON (series, game, team, kind, champ). Each count is shown as n/N with N = series that reached that game.</p>
 <input type="file" id="tf" accept=".json"> team <input id="tm" value="Synthetic" style="width:8em"> game <input id="tg" type="number" value="3" min="1" max="5" style="width:4em"> min N <input id="tn" type="number" value="3" min="1" style="width:4em">

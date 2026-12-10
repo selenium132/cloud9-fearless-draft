@@ -1,5 +1,6 @@
 import { tendencyReport, tendencyHtml } from "./tendency_report.js";
-import { newSeries, act, endGame, available, depletionAlert, banPriority } from "./draft_state.js";
+import { newSeries, act, undo, endGame, available, depletionAlert, banPriority } from "./draft_state.js";
+import { turnLabel, statusLabel, lastAction } from "./draft_panel.js";
 const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 let pools = Object.fromEntries(ROLES.map(r => [r, Array.from({ length: 14 }, (_, i) => ({ id: r + i, strength: 14 - i }))]));
 const $ = id => document.getElementById(id);
@@ -42,3 +43,14 @@ $("tf").addEventListener("change", async e => { rows = JSON.parse(await e.target
 for (const id of ["tm", "tg", "tn", "lr"]) $(id).addEventListener("input", renderTendency);
 $("g").addEventListener("input", renderTendency);
 renderTendency();
+
+// Live draft: act on the chosen champion, undo the last action, show whose turn it is.
+const live = newSeries(Array.from(new Set(ROLES.flatMap(r => pools[r].map(c => c.id)))), 5, { lockRule: "pick" });
+function renderLive() {
+  $("turn").textContent = turnLabel(live); $("ser").textContent = statusLabel(live); $("act").textContent = lastAction(live);
+  $("ch").innerHTML = available(live).map(c => `<option>${c}</option>`).join("");
+}
+function tryLive(fn) { try { $("err").textContent = ""; fn(); } catch (e) { $("err").textContent = e.message; } renderLive(); }
+$("do").addEventListener("click", () => tryLive(() => act(live, $("ch").value)));
+$("un").addEventListener("click", () => tryLive(() => undo(live)));
+renderLive();
