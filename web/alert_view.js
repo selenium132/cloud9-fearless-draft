@@ -1,6 +1,6 @@
 import { tendencyReport, tendencyHtml } from "./tendency_report.js";
 import { newSeries, act, undo, endGame, available, depletionAlert, banPriority } from "./draft_state.js";
-import { turnLabel, statusLabel, lastAction, winnerEnabled } from "./draft_panel.js";
+import { turnLabel, statusLabel, lastAction, winnerEnabled, actEnabled } from "./draft_panel.js";
 const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 let pools = Object.fromEntries(ROLES.map(r => [r, Array.from({ length: 14 }, (_, i) => ({ id: r + i, strength: 14 - i }))]));
 const $ = id => document.getElementById(id);
@@ -48,6 +48,7 @@ renderTendency();
 const live = newSeries(Array.from(new Set(ROLES.flatMap(r => pools[r].map(c => c.id)))), 5, { lockRule: "pick" });
 function renderLive() {
   $("turn").textContent = turnLabel(live); $("ser").textContent = statusLabel(live); $("act").textContent = lastAction(live);
+  $("do").disabled = !actEnabled(live);
   $("wb").disabled = $("wr").disabled = !winnerEnabled(live);
   $("ch").innerHTML = available(live).map(c => `<option>${c}</option>`).join("");
 }

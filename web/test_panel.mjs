@@ -17,6 +17,8 @@ assert.equal(statusLabel(s), "Blue 1 - Red 0 (first to 2)");
 for (let i = 0; i < 20; i++) act(s, available(s)[0]);
 endGame(s, "B");
 assert.equal(statusLabel(s), "Blue 2 - Red 0 (first to 2), series over");
+assert.equal(turnLabel(s), "Series over");
+{ const { actEnabled } = await import("./draft_panel.js"); assert.equal(actEnabled(s), false); }
 console.log("ok: draft panel label tests passed");
 {
   const { winnerEnabled } = await import("./draft_panel.js");
