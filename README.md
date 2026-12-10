@@ -41,6 +41,10 @@ Overlap within a game was higher with the tool (881 vs 457 steps), and role exha
 
 The GRID data is not included in this repository and must not be committed (see `.gitignore`). Build the role-pool JSON locally by following `web/ROLEPOOLS.md`. The tendency panel takes a local JSON of the form `{"rows":[{"series","game","team","kind":"pick|ban","champ"}]}`.
 
+## Methodology
+
+See `METHODOLOGY.md` (approach, data, checks run, benchmark limits, AI use).
+
 ## License
 
 MIT, see `LICENSE`.
