@@ -14,3 +14,5 @@ Screen: the live page `alert_view.html` served from the public build, plus a ter
 | 2:25-2:40 | Terminal: `node web/test_draft.mjs` passes | "The state machine has tests. Setup steps and the JetBrains tools used are in the repository." |
 
 Before recording: the JetBrains tool segment may be added only if WebStorm or Junie is actually used. Do not narrate tools that were not used.
+
+Scene note for 1:10-1:50 (synthetic fixture, say so on screen): with threshold 6 the page shows 10 left per role after 2 games, 8 after 3, and all five roles flagged at 6 after 4 games, i.e. before Game 5. Narrate these numbers only if the screen shows them.

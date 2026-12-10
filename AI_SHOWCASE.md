@@ -27,3 +27,15 @@ As of 2026-12-07, **no JetBrains IDE, Junie or Air has been used yet.** Every ch
 2. Run Junie on a scoped task, for example adding the lock-rule switch to the unit tests, and keep the prompt, the diff, and any failure in `AI_WORKFLOW_LOG.md`.
 3. Try Air on a second small task and commit `.junie` / `.air` files if they are created.
 4. Update this file with what each tool actually did. Anything not done stays marked as not done.
+
+## Tool-by-tool status (as of 2026-12-11)
+
+| Tool | Used? | Evidence in repo |
+|---|---|---|
+| WebStorm | No | none (`.idea` not committed) |
+| PyCharm | No | none |
+| Junie | No | none (`.junie` not committed) |
+| Air | No | none (`.air` not committed) |
+| General-purpose AI assistant + Node 23 | Yes | commit history, `AI_WORKFLOW_LOG.md`, `web/BENCH.md` (synthetic benchmark, reproducible with a fixed seed) |
+
+A row changes to "Yes" only after the tool was run and its prompt, diff or failure is in `AI_WORKFLOW_LOG.md`.

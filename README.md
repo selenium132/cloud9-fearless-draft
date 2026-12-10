@@ -20,6 +20,18 @@ Built for the Cloud9 x JetBrains hackathon, category 2.
 
 Requires Node 20 or later for the tests. Nothing is uploaded: JSON files are read in the browser only.
 
+## Worked scenario (synthetic data, not a real team)
+
+A coach prepares for a Bo5 and wants to know when the pools get thin. With the synthetic fixture (`web/fixtures_synth.mjs`: 5 roles x 14 champions, each game locks 2 picks per role) and threshold 6, `depletionAlert` gives:
+
+| Games played | Remaining per role | Roles flagged |
+|---|---|---|
+| 2 | 10 | none |
+| 3 | 8 | none |
+| 4 | 6 | all five (Game 5 is the first draft where every role is at the threshold) |
+
+At that point `banPriority` lists the scarcest roles first, so the coach sees before Game 5 that a ban in a flagged role removes one of the last 6 options. The numbers come from the fixture, not from real matches; a real pool needs the local GRID build. The tool does not predict a win rate.
+
 ## Benchmark (synthetic data)
 
 On 100 simulated Fearless Bo5 series (synthetic champions and preferences, seed fixed, no GRID data; `node web/bench_fearless.mjs 100`), a plan that ignores locks had its first planned champion locked in 4954 of 50,000 steps; the tool's plan had 0.
