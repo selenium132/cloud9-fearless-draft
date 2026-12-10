@@ -14,3 +14,5 @@ export function lastAction(s) {
   const n = s.cur.step;
   return n === 0 ? "none" : `${n} action${n > 1 ? "s" : ""} this game, ${available(s).length} champions available`;
 }
+// True when the 20-step draft is complete and the series is not over (winner buttons usable).
+export function winnerEnabled(s) { return s.cur.step >= 20 && !seriesStatus(s).over; }
