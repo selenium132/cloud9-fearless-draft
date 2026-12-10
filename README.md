@@ -20,6 +20,11 @@ Built for the Cloud9 x JetBrains hackathon, category 2.
 
 Requires Node 20 or later for the tests. Nothing is uploaded: JSON files are read in the browser only.
 
+## Benchmark (synthetic data)
+
+On 100 simulated Fearless Bo5 series (synthetic champions and preferences, seed fixed, no GRID data; `node web/bench_fearless.mjs 100`), a plan that ignores locks had its first planned champion locked in 4954 of 50,000 steps; the tool's plan had 0.
+Overlap within a game was higher with the tool (881 vs 457 steps), and role exhaustion was the same in both (248 forced out-of-role picks). Full table and limits: `web/BENCH.md`.
+
 ## Data
 
 The GRID data is not included in this repository and must not be committed (see `.gitignore`). Build the role-pool JSON locally by following `web/ROLEPOOLS.md`. The tendency panel takes a local JSON of the form `{"rows":[{"series","game","team","kind":"pick|ban","champ"}]}`.

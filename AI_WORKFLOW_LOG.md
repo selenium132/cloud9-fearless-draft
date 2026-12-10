@@ -1,4 +1,4 @@
-# AI workflow log (Cloud9 x JetBrains hackathon, Category 2)
+# AI workflow log
 
 Purpose: raw record for the bonus entry ("Best AI-Powered Workflow Story"). Judged on how clearly and completely the use of JetBrains IDEs, Junie or Air is shown (Rules). Each entry: time, tool, input, output diff, failure and fix. Facts only.
 
@@ -27,3 +27,9 @@ Purpose: raw record for the bonus entry ("Best AI-Powered Workflow Story"). Judg
 ## 2026-12-10
 - Tools: general-purpose AI coding assistant (not a JetBrains tool). JetBrains IDE / Junie / Air: not used; nothing to record.
 - Added `web/tendency_report.js` and `web/test_tendency.mjs` (per-game pick/ban counts as n/N, low-sample flag, locked favorites). Both test files passed on the first run.
+
+## 2026-12-11
+- Tools: general-purpose AI coding assistant (not a JetBrains tool). JetBrains IDE / Junie / Air: not used; nothing to record.
+- Input: outside-review scores 12/10 (implementation 4, Design 3, Impact 3, Idea 5). Impact was addressed with a synthetic benchmark.
+- Output: `web/bench_fearless.mjs`, `web/BENCH.md`, README section. First version counted every skipped plan entry (19,630 "attempts" per 100 series), which inflated the baseline; changed to one event per step when the first planned champion is unavailable (4954). A second change added a ban filter on alerted roles; it did not change role exhaustion.
+- Check: `node web/test_draft.mjs`, `node web/test_tendency.mjs` passed; the benchmark output was identical on a second run.
