@@ -24,3 +24,15 @@ When a planned entry is unavailable, both planners move to the next entry in the
 - Role exhaustion (picks forced out of role) is identical: 248 events, all 100 series. The alert is raised (14 role-games) but the tool's ban filter did not change the outcome in this setup; pool size 12 per role with 2 locked per role per game leaves about 4 at game 5 before bans.
 - The alert does not prevent depletion; it shows where it will happen before the game starts.
 - Limits: the baseline is a simple planner chosen by the author; preferences are random, not real; all roles share one pool for both teams; no win rate is modeled.
+
+## Constrained search vs frequency baseline (planning module)
+
+Script: `web/fearless_search.py`, test: `python3 web/test_fearless_search.py` (200 synthetic series, seed 20261211 + i, 8 champions per role, Bo5, same pick-only lock rule as `draft_state.js`). Synthetic comfort values only: no win rate, no GRID data. Objective: (minimum over games of our 5-role comfort total, sum over games). Baseline: our most comfortable available champion every game. Search: enumerate pick sequences per role, then coordinate ascent over roles starting from the baseline plan.
+
+| | Baseline | Search |
+|---|---|---|
+| Mean of the minimum game total | 104.12 | 296.44 |
+| Mean comfort sum over the series | 1455.84 | 1526.25 |
+| Series where search beats baseline | | 200/200 (equal 0, worse 0) |
+
+Most of the minimum's gain comes from the baseline emptying a role's pool by game 5 (a game with no champion counts 0); the search spends comfortable champions so that every game has one. With 8 champions per role and 2 locked per role per game, the pool is exhausted by design, so the setup favours planning. Search is a local search, not a proof of optimality; search >= baseline holds by construction because it starts from the baseline plan.
