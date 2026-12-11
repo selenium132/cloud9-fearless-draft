@@ -51,7 +51,12 @@ def play_game(opp, avail, pick):
 def run_role(us, opp, pool, plan, games):
     """Play games with plan = list of our picks (one per game, None = take the best available).
     Returns the comfort per game. Locks accumulate over games."""
-    locked, out = set(), []
+    return run_role_picks(us, opp, pool, plan, games)[0]
+
+
+def run_role_picks(us, opp, pool, plan, games):
+    """Like run_role, but returns (comfort per game, our pick per game; None = pool empty)."""
+    locked, out, picks = set(), [], []
     for g in range(games):
         avail = [c for c in pool if c not in locked]
         want = plan[g] if g < len(plan) else None
@@ -59,7 +64,8 @@ def run_role(us, opp, pool, plan, games):
         pick, new = play_game(opp, avail, pick)
         locked |= new
         out.append(us[pick] if pick is not None else 0)
-    return out
+        picks.append(pick)
+    return out, picks
 
 
 def _sequences(us, opp, pool, games):
@@ -94,19 +100,52 @@ def plan_baseline(series):
     return {r: run_role(series["us"][r], series["opp"][r], series["pool"][r], [], series["games"]) for r in ROLES}
 
 
+def plan_baseline_picks(series):
+    """Baseline picks per role and game (None = the role pool is empty)."""
+    return {r: run_role_picks(series["us"][r], series["opp"][r], series["pool"][r], [], series["games"])[1] for r in ROLES}
+
+
 def plan_search(series):
+    cur, best, _ = plan_search_picks(series)
+    return cur, best
+
+
+def plan_search_picks(series):
+    """Same search as before; also returns the pick sequence per role: (comfort plan, objective, picks)."""
     g = series["games"]
     cands = {r: _sequences(series["us"][r], series["opp"][r], series["pool"][r], g) for r in ROLES}
     cur = plan_baseline(series)  # start from the baseline so the result cannot be worse
+    picks = plan_baseline_picks(series)
     best = objective(cur)
     improved = True
     while improved:
         improved = False
         for r in ROLES:
-            for _, vec in cands[r]:
+            for seq, vec in cands[r]:
                 trial = dict(cur)
                 trial[r] = list(vec)
                 s = objective(trial)
                 if s > best:
                     best, cur, improved = s, trial, True
-    return cur, best
+                    picks = dict(picks)
+                    picks[r] = list(seq)
+    return cur, best, picks
+
+
+def export_json(n, seed0=20261211):
+    """Fixtures for the JS parity test: series plus baseline and search results."""
+    import json
+    out = []
+    for i in range(n):
+        s = make_series(seed0 + i)
+        b = plan_baseline(s)
+        cur, best, picks = plan_search_picks(s)
+        out.append({"seed": seed0 + i, "series": s, "baseline": b, "baselinePicks": plan_baseline_picks(s),
+                    "baselineObjective": list(objective(b)), "search": cur, "searchPicks": picks, "objective": list(best)})
+    print(json.dumps(out))
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == "--json":
+        export_json(int(sys.argv[2]))

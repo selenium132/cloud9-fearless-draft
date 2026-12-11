@@ -1,5 +1,6 @@
 import { tendencyReport, tendencyHtml } from "./tendency_report.js";
 import { newSeries, act, undo, endGame, available, depletionAlert, banPriority } from "./draft_state.js";
+import { planBaseline, planSearch, runsOutAt, makeSyntheticSeries } from "./fearless_search.js";
 import { turnLabel, statusLabel, lastAction, winnerEnabled, actEnabled } from "./draft_panel.js";
 const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 let pools = Object.fromEntries(ROLES.map(r => [r, Array.from({ length: 14 }, (_, i) => ({ id: r + i, strength: 14 - i }))]));
@@ -58,3 +59,19 @@ $("un").addEventListener("click", () => tryLive(() => undo(live)));
 $("wb").addEventListener("click", () => tryLive(() => endGame(live, "B")));
 $("wr").addEventListener("click", () => tryLive(() => endGame(live, "R")));
 renderLive();
+
+// Series plan: planner vs frequency baseline on a synthetic series (no real team data).
+function renderPlan() {
+  const ser = makeSyntheticSeries(11, { Top: 8, Jungle: 6, Mid: 8, Bot: 7, Support: 6 }), base = planBaseline(ser), plan = planSearch(ser);
+  const gs = Array.from({ length: ser.games }, (_, i) => i + 1);
+  const cell = (r, p, i, warn) => p[i] === null ? `<td class="${warn ? "warn" : ""}">pool empty</td>` : `<td>${p[i]} (${ser.us[r][p[i]]})</td>`;
+  let html = "<tr><th>Role</th><th>Plan</th>" + gs.map(g => `<th>Game ${g}</th>`).join("") + "<th>Pool empty (baseline / planner)</th></tr>";
+  for (const r of ["Top", "Jungle", "Mid", "Bot", "Support"]) {
+    const out = runsOutAt(base.picks[r]), outP = runsOutAt(plan.picks[r]), txt = o => o ? "game " + o : "no";
+    html += `<tr><td rowspan="2">${r}</td><td>Planner</td>` + gs.map((_, i) => cell(r, plan.picks[r], i, true)).join("") + `<td rowspan="2" class="${out || outP ? "warn" : ""}">${txt(out)} / ${txt(outP)}</td></tr>`;
+    html += "<tr><td>Baseline</td>" + gs.map((_, i) => cell(r, base.picks[r], i, true)).join("") + "</tr>";
+  }
+  $("sp").innerHTML = html;
+  $("sp-sum").textContent = `Weakest game, summed over 5 roles: planner ${plan.objective[0]}, baseline ${base.objective[0]}. Series total: planner ${plan.objective[1]}, baseline ${base.objective[1]}. Each cell: champion (comfort). Role pools here hold 6-8 champions.`;
+}
+renderPlan();

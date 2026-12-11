@@ -9,6 +9,7 @@ Built for the Cloud9 x JetBrains hackathon, category 2.
 - `web/draft_state.js`: series state machine (Bo3/Bo5). `lockRule` is `pick` (only picks lock) or `pickban` (bans lock too). `depletionAlert` and `banPriority` work per role.
 - `web/tendency_report.js`: per game number, how many of N series an opponent used each champion. If N is below `minN`, the counts are shown with no recommendation. Champions the opponent favored earlier and that are now locked are flagged.
 - `web/alert_view.html` + `alert_view.js`: the screen. Without input files it runs on synthetic data.
+- `web/fearless_search.js` (port of `fearless_search.py`; `web/test_fearless_search_parity.mjs` checks both give the same plan and objective on 25 seeds): feeds the Series plan panel.
 - `web/role_pools_build.py`: builds role pools from a local roster CSV (Python 3, standard library only). See `web/ROLEPOOLS.md`.
 
 ## Run
@@ -19,6 +20,10 @@ Built for the Cloud9 x JetBrains hackathon, category 2.
     python3 -m http.server 8000   # then open http://localhost:8000/alert_view.html
 
 Requires Node 20 or later for the tests. Nothing is uploaded: JSON files are read in the browser only.
+
+## Series plan panel
+
+The top of `alert_view.html` has a Series plan table on synthetic example data (not a real team). For each role it lists the champion to play in games 1 to 5 under Fearless locks, the planner's choice next to a frequency baseline (most comfortable champion every game), and the game in which each role pool runs empty. In the bundled example the planner and the baseline run out of Jungle, Bot and Support in the same game; the planner mainly changes the order, so the weakest game total is higher in some seeds. This is a local search over synthetic comfort values, not a win-rate model.
 
 ## Worked scenario (synthetic data, not a real team)
 
