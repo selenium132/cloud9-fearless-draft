@@ -14,6 +14,6 @@ Screen: the live page `alert_view.html` served from the public build, plus a ter
 | 2:10-2:25 | Tendency panel: team, game number, minN | "For an opponent, each game number lists picks and bans as n out of N series. Below minN the page says Low sample and gives no recommendation. A champion the opponent often picked and that is now locked is flagged." (Use only rows actually loaded; say if they are synthetic.) |
 | 2:25-2:40 | Terminal: `node web/test_draft.mjs` passes | "The state machine has tests. Setup steps and the JetBrains tools used are in the repository." |
 
-Before recording: the JetBrains tool segment may be added only if WebStorm or Junie is actually used. Do not narrate tools that were not used.
+Before recording: the only JetBrains use so far is a headless PyCharm inspection (no IDE window; evidence is `JETBRAINS_INSPECTION_RESULTS.md`). A JetBrains segment may show that file or the terminal command, or an IDE window or Junie run only if one actually happens. Do not narrate tools that were not used.
 
 Scene note for 1:10-1:50 (synthetic fixture, say so on screen): with threshold 6 the page shows 10 left per role after 2 games, 8 after 3, and all five roles flagged at 6 after 4 games, i.e. before Game 5. Narrate these numbers only if the screen shows them.

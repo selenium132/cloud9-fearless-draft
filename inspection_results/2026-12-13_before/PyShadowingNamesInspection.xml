@@ -1,0 +1,70 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/web/test_fearless_rank.py</file>
+  <line>13</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/test_fearless_rank.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'v' from outer scope</description>
+  <highlighted_element>v</highlighted_element>
+  <language>Python</language>
+  <offset>32</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/test_fearless_rank.py</file>
+  <line>16</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/test_fearless_rank.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'v' from outer scope</description>
+  <highlighted_element>v</highlighted_element>
+  <language>Python</language>
+  <offset>21</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/test_fearless_rank.py</file>
+  <line>24</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/test_fearless_rank.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'm' from outer scope</description>
+  <highlighted_element>m</highlighted_element>
+  <language>Python</language>
+  <offset>4</offset>
+  <length>1</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/web/test_fearless_rank.py</file>
+  <line>13</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/test_fearless_rank.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'v' from outer scope</description>
+  <highlighted_element>v</highlighted_element>
+  <language>Python</language>
+  <offset>32</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/test_fearless_rank.py</file>
+  <line>16</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/test_fearless_rank.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'v' from outer scope</description>
+  <highlighted_element>v</highlighted_element>
+  <language>Python</language>
+  <offset>21</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/test_fearless_rank.py</file>
+  <line>24</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/test_fearless_rank.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'm' from outer scope</description>
+  <highlighted_element>m</highlighted_element>
+  <language>Python</language>
+  <offset>4</offset>
+  <length>1</length>
+</problem>
+</problems>

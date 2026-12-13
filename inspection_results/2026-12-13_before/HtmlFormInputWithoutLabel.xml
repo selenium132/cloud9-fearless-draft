@@ -1,0 +1,69 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.html</file>
+  <line>7</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.html" />
+  <problem_class id="HtmlFormInputWithoutLabel" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Missing associated label</problem_class>
+  <description>Missing associated label</description>
+  <highlighted_element>input</highlighted_element>
+  <language>XML</language>
+  <offset>53</offset>
+  <length>5</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.html</file>
+  <line>7</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.html" />
+  <problem_class id="HtmlFormInputWithoutLabel" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Missing associated label</problem_class>
+  <description>Missing associated label</description>
+  <highlighted_element>input</highlighted_element>
+  <language>XML</language>
+  <offset>131</offset>
+  <length>5</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.html</file>
+  <line>8</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.html" />
+  <problem_class id="HtmlFormInputWithoutLabel" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Missing associated label</problem_class>
+  <description>Missing associated label</description>
+  <highlighted_element>select</highlighted_element>
+  <language>XML</language>
+  <offset>12</offset>
+  <length>6</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.html</file>
+  <line>19</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.html" />
+  <problem_class id="HtmlFormInputWithoutLabel" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Missing associated label</problem_class>
+  <description>Missing associated label</description>
+  <highlighted_element>input</highlighted_element>
+  <language>XML</language>
+  <offset>49</offset>
+  <length>5</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.html</file>
+  <line>19</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.html" />
+  <problem_class id="HtmlFormInputWithoutLabel" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Missing associated label</problem_class>
+  <description>Missing associated label</description>
+  <highlighted_element>input</highlighted_element>
+  <language>XML</language>
+  <offset>106</offset>
+  <length>5</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.html</file>
+  <line>19</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.html" />
+  <problem_class id="HtmlFormInputWithoutLabel" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Missing associated label</problem_class>
+  <description>Missing associated label</description>
+  <highlighted_element>input</highlighted_element>
+  <language>XML</language>
+  <offset>186</offset>
+  <length>5</length>
+</problem>
+</problems>

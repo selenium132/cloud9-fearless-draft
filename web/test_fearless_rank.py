@@ -1,7 +1,8 @@
 """Baseline (plain frequency) vs lock-aware ranking. Run: python3 test_fearless_rank.py [rosters.csv]
 Synthetic checks always run. The real-data comparison runs when a rosters.csv path is given."""
 from __future__ import annotations
-import csv, sys
+import csv
+import sys
 from collections import Counter
 from fearless_rank import ROLES, rank_candidates, evaluate
 
@@ -45,7 +46,7 @@ if __name__ == "__main__":
     synthetic()
     print("ok: synthetic tests passed")
     if len(sys.argv) > 1:
-        m = evaluate(load(sys.argv[1]))
-        for name, v in m.items():
-            n = v["slots"]
-            print(f"{name:12s} slots={n} top1={v['top1']/n:.3f} top3={v['top3']/n:.3f} top1_illegal={v['top1_illegal']/n:.3f}")
+        metrics = evaluate(load(sys.argv[1]))
+        for name, stats in metrics.items():
+            n = stats["slots"]
+            print(f"{name:12s} slots={n} top1={stats['top1']/n:.3f} top3={stats['top3']/n:.3f} top1_illegal={stats['top1_illegal']/n:.3f}")

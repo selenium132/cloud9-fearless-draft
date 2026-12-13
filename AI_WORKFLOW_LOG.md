@@ -33,3 +33,12 @@ Purpose: raw record for the bonus entry ("Best AI-Powered Workflow Story"). Judg
 - Input: outside-review scores 12/10 (implementation 4, Design 3, Impact 3, Idea 5). Impact was addressed with a synthetic benchmark.
 - Output: `web/bench_fearless.mjs`, `web/BENCH.md`, README section. First version counted every skipped plan entry (19,630 "attempts" per 100 series), which inflated the baseline; changed to one event per step when the first planned champion is unavailable (4954). A second change added a ban filter on alerted roles; it did not change role exhaustion.
 - Check: `node web/test_draft.mjs`, `node web/test_tendency.mjs` passed; the benchmark output was identical on a second run.
+
+## 2026-12-13 (first JetBrains tool use: PyCharm headless inspection)
+- Tool: PyCharm 2026.3.1 (build PY-263.8311.194), `inspect.sh`, headless. No sign-in, no Junie, no Air, no AI feature of the IDE. A general-purpose AI coding assistant wrote the profile and made the code changes below.
+- Input (command, verbatim pattern): `/Applications/PyCharm.app/Contents/bin/inspect.sh <project> <project>/.idea/inspectionProfiles/Fearless_Draft.xml <output> -v2`. Profile: `.idea/inspectionProfiles/Fearless_Draft.xml`.
+- Output: run 2 (baseline) 27 problems: 6 missing form labels, 1 parameter-type mismatch, 2 unused variables, 3 `process` unresolved, 9 style, 6 false positives. Raw XML: `inspection_results/2026-12-13_before/`.
+- What changed: `web/alert_view.html` (labels), `web/fearless_search.js` (JSDoc), `web/test_draft.mjs` and `web/bench_fearless.mjs` (unused variables, `process` import), `web/role_pools_build.py`, `web/test_fearless_rank.py`, `web/fearless_search.py` (style), `README.md` and `web/BENCH.md` (wording). Run 3 (after the changes): 6 problems, all false positives. Raw XML: `inspection_results/2026-12-13_after/`.
+- Test result: all six test files pass; `node web/bench_fearless.mjs 100` prints the same numbers as before (4954 vs 0; 457 vs 881; 248 and 248).
+- Failure and fix: the first inspection run (112 results) was mostly unresolved Python built-ins because the interpreter was not indexed yet. It was discarded after the interpreter was indexed. The run configurations in `.idea/runConfigurations/` were written by hand and were not executed from the IDE.
+- Evidence file in repo: `JETBRAINS_INSPECTION_RESULTS.md`.

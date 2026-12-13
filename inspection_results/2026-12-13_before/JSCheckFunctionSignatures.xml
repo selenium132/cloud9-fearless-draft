@@ -1,0 +1,14 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.js</file>
+  <line>65</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.js" />
+  <problem_class id="JSCheckFunctionSignatures" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Signature mismatch</problem_class>
+  <description>&lt;html&gt;Argument type &lt;pre&gt;&lt;code&gt;&lt;span style=&quot;&quot;&gt;{&lt;br&gt;&lt;/span&gt;&lt;span style=&quot;&quot;&gt;&amp;#32;&amp;#32;&amp;#32;&amp;#32;Top:&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#000080;&quot;&gt;number&lt;/span&gt;&lt;span style=&quot;&quot;&gt;,&lt;br&gt;&lt;/span&gt;&lt;span style=&quot;&quot;&gt;&amp;#32;&amp;#32;&amp;#32;&amp;#32;Jungle:&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#000080;&quot;&gt;number&lt;/span&gt;&lt;span style=&quot;&quot;&gt;,&lt;br&gt;&lt;/span&gt;&lt;span style=&quot;&quot;&gt;&amp;#32;&amp;#32;&amp;#32;&amp;#32;Mid:&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#000080;&quot;&gt;number&lt;/span&gt;&lt;span style=&quot;&quot;&gt;,&lt;br&gt;&lt;/span&gt;&lt;span style=&quot;&quot;&gt;&amp;#32;&amp;#32;&amp;#32;&amp;#32;Bot:&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#000080;&quot;&gt;number&lt;/span&gt;&lt;span style=&quot;&quot;&gt;,&lt;br&gt;&lt;/span&gt;&lt;span style=&quot;&quot;&gt;&amp;#32;&amp;#32;&amp;#32;&amp;#32;Support:&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#000080;&quot;&gt;number&lt;br&gt;&lt;/span&gt;&lt;span style=&quot;&quot;&gt;}&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt; is not assignable to parameter type &lt;code&gt;&lt;span style=&quot;color:#000080;&quot;&gt;number&lt;/span&gt;&lt;/code&gt;&lt;/html&gt;</description>
+  <highlighted_element>{ Top: 8, Jungle: 6, Mid: 8, Bot: 7, Support: 6 }</highlighted_element>
+  <language>ECMAScript 6</language>
+  <offset>38</offset>
+  <length>49</length>
+</problem>
+</problems>

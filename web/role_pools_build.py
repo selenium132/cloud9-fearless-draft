@@ -2,7 +2,10 @@
 Usage: python3.14 role_pools_build.py <repo_dir> <out_json> [min_games=5]
 Role = row order inside a team's 5 rows of meta/rosters.csv per game (Top, Jungle, Mid, Bot, Support) -- an inference, not stated in the README.
 Output is a derivative of the GRID data: keep it outside any repository (license: no commit/redistribution)."""
-import csv, json, sys, collections
+import collections
+import csv
+import json
+import sys
 repo, out = sys.argv[1], sys.argv[2]
 minimum = int(sys.argv[3]) if len(sys.argv) > 3 else 5
 ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"]

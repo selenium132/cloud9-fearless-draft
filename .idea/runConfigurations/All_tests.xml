@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="All tests" type="CompoundRunConfigurationType">
+    <toRun type="NodeJSConfigurationType" name="test_draft.mjs" />
+    <toRun type="NodeJSConfigurationType" name="test_tendency.mjs" />
+    <toRun type="NodeJSConfigurationType" name="test_panel.mjs" />
+    <toRun type="NodeJSConfigurationType" name="test_fearless_search_parity.mjs" />
+    <toRun type="PythonConfigurationType" name="test_fearless_search" />
+    <toRun type="PythonConfigurationType" name="test_fearless_rank" />
+    <method v="2" />
+  </configuration>
+</component>

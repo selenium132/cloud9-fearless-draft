@@ -84,7 +84,12 @@ export function planSearch(series) {
 export function runsOutAt(picks) { const i = picks.indexOf(null); return i < 0 ? null : i + 1; }
 
 // Deterministic synthetic series for the page (own generator; not the Python RNG).
-// poolSize: one number, or {role: size} for thin role pools.
+/**
+ * poolSize: one number, or {role: size} for thin role pools.
+ * @param {number} [seed]
+ * @param {number | Object<string, number>} [poolSize]
+ * @param {number} [games]
+ */
 export function makeSyntheticSeries(seed = 11, poolSize = 8, games = 5) {
   let x = seed >>> 0;
   const rnd = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return 1 + (x >>> 8) % 100; };

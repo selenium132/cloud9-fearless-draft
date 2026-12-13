@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="test_tendency.mjs" type="NodeJSConfigurationType" path-to-js-file="$PROJECT_DIR$/web/test_tendency.mjs" working-dir="$PROJECT_DIR$/web">
+    <method v="2" />
+  </configuration>
+</component>

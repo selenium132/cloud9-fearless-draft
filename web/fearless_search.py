@@ -9,7 +9,7 @@ Model (one role at a time; roles share no champions):
     we pick, then the opponent picks its most comfortable remaining champion.
   * a game with no available champion gives comfort 0 (the pool ran dry).
 
-Objective (maximised, compared as a tuple): (min over games of our total comfort over the 5 roles,
+Objective (maximized, compared as a tuple): (min over games of our total comfort over the 5 roles,
 sum over games). The minimum is what a pool running dry in game 4-5 hurts.
 
 Baseline: each game, pick our most comfortable available champion (frequency).
@@ -87,7 +87,7 @@ def _sequences(us, opp, pool, games):
 
 def _score(vectors):
     totals = [sum(v[g] for v in vectors) for g in range(len(vectors[0]))]
-    return (min(totals), sum(totals))
+    return min(totals), sum(totals)
 
 
 def objective(per_role_comfort):

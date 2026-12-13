@@ -5,7 +5,6 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 const pool = Array.from({ length: 60 }, (_, i) => "C" + i);
 const s = newSeries(pool, 5);
-let n = 0;
 const play = () => { for (let i = 0; i < 20; i++) act(s, available(s)[0]); };
 play();
 assert.equal(s.cur.step, 20);

@@ -39,7 +39,7 @@ The baseline planner was chosen by the author, preferences are random, and no wi
 
 Code was written with a general-purpose AI coding assistant and Node 23, one function and its test at a time, run, then fix. Each cycle is in `AI_WORKFLOW_LOG.md`, including two failures: the missing `"type": "module"` on 2026-12-05, and a first benchmark version that counted 19,630 skipped plan entries and inflated the baseline (changed to one event per step).
 
-JetBrains IDEs, Junie and Air: not used so far. `AI_SHOWCASE.md` lists each tool with Yes/No, and `JETBRAINS_USAGE_PROTOCOL.md` describes how use will be recorded. Nothing in this document claims use that has not happened.
+JetBrains tools: PyCharm 2026.3.1 was used once, as a headless code inspector (2026-12-13; `JETBRAINS_INSPECTION_RESULTS.md`). WebStorm, Junie and Air were not used. `AI_SHOWCASE.md` lists each tool with Yes/No, and `JETBRAINS_USAGE_PROTOCOL.md` describes how use is recorded. Nothing in this document claims use that has not happened.
 
 ## Reproduce
 

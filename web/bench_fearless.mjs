@@ -1,6 +1,7 @@
 // Synthetic benchmark: baseline planner (favorites order, Fearless locks ignored) vs tool-assisted planner
 // (locked favorites removed from the plan before each game). Synthetic data only, fixed seed. No GRID data.
 // Usage: node bench_fearless.mjs [series=100] [seed=20261211] [poolPerRole=12]
+import process from "node:process";
 import { newSeries, act, endGame, available, depletionAlert } from "./draft_state.js";
 const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 const ORDER = ["B:ban","R:ban","B:ban","R:ban","B:ban","R:ban","B:pick","R:pick","R:pick","B:pick","B:pick","R:pick",
@@ -24,7 +25,6 @@ function runSeries(mode, seedI) {
   const s = newSeries(allIds, 5);
   const m = { lockedAttempts: 0, gameOverlap: 0, rolesExhausted: 0, minRemaining: 99, flagged: 0 };
   for (let g = 0; g < 5; g++) {
-    const sides = g % 2 ? { A: "R", O: "B" } : { A: "B", O: "R" };
     // Plans made at game start. Baseline ignores locks; tool drops locked champions (lockedFavorites warning).
     const ok = c => mode === "base" || !s.locked.has(c);
     const plan = {};

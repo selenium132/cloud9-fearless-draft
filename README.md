@@ -1,6 +1,6 @@
 # Fearless draft depletion alert
 
-A small browser tool for Fearless-format League of Legends drafts. It tracks which champions are locked after each game of a series, warns when a role's remaining pool falls to a threshold, ranks bans by how scarce the role already is, and shows an opponent's pick/ban tendencies per game number with denominators (n/N).
+A small browser tool for Fearless-format League of Legends drafts. It tracks which champions are locked after each game of a series and warns when a role's remaining pool falls to a threshold. It also ranks bans by how scarce the role already is, and shows an opponent's pick/ban tendencies per game number with denominators (n/N).
 
 Built for the Cloud9 x JetBrains hackathon, category 2.
 
@@ -45,6 +45,10 @@ Overlap within a game was higher with the tool (881 vs 457 steps), and role exha
 ## Data
 
 The GRID data is not included in this repository and must not be committed (see `.gitignore`). Build the role-pool JSON locally by following `web/ROLEPOOLS.md`. The tendency panel takes a local JSON of the form `{"rows":[{"series","game","team","kind":"pick|ban","champ"}]}`.
+
+## JetBrains tool use
+
+PyCharm 2026.3.1 was run once as a headless code inspector on 2026-12-13 (`inspect.sh`, profile in `.idea/inspectionProfiles/`). It reported 27 problems; 21 were changed. See `JETBRAINS_INSPECTION_RESULTS.md` for the command, counts and limits, and `AI_SHOWCASE.md` for the status of each tool. Junie, Air and WebStorm were not used.
 
 ## Methodology
 
