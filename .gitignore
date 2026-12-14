@@ -6,6 +6,5 @@ NOTES.md
 PLAN*.md
 rules_specifics_*.md
 docs/
-workflow-story/
 *.txt
 __pycache__/
