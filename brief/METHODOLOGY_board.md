@@ -14,7 +14,7 @@ An own game 45 days old counts half; a role pick 10 days old counts half. Champi
 
 The data has no role column, and the roster order is not always top to support. Roles are inferred: start from the order, then let players who share champions vote. In 27 of 3,482 line-ups the result is not five different roles.
 
-Of the three names at the top, the page suggests one to take: the one a player on our side has used most recently, with at least three games and the last within 60 days. One, because the opponent can pick or ban the others before the next turn. The rest are marked as bans. It says nothing about whether the pick is good in that draft.
+Of the three names at the top, the page suggests one to take: the one a player on our side has played most, recent games counting more, with at least three games and the last within 60 days. One, because the opponent can pick or ban the others before the next turn. The rest are marked as bans. A pick entered for the current game is given to the player most likely to be on it, and that player leaves the list. After ten bans the page stops suggesting bans. It says nothing about whether the pick is good in that draft.
 
 ## The check
 

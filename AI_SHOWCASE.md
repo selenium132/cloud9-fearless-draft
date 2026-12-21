@@ -16,7 +16,7 @@ The board itself (`next_pick.py`, `board_check.py`, `build_board.py`, `board_*.j
 
 1. **A result that was too good.** The first check said the board caught 39% of picks and a plain role list 15%. The role list was broken: roles were read from the roster order, and some teams are listed differently. After inferring roles, the role list reached 44% and the gain shrank to one point. The page and README report the one point.
 2. **Players without history.** With a fixed 30-day window, Team Liquid's five players had no games before their September series. Older games now count with a falling weight.
-3. **Lost entries.** A second AI reviewer was told to use the page like an analyst and break it. It found that going back one game erased 13 entered picks, that Enter in game 1 filed a pick under game 0, and that the advice said "you can pick it" for 62 of 75 names. All three were changed, then the same steps were run again.
+3. **Lost entries.** A second AI reviewer was told to use the page like an analyst and break it. It found that going back one game erased 13 entered picks, that Enter in game 1 filed a pick under game 0, and that the advice said "you can pick it" for 62 of 75 names. All three were changed. The same reviewer then ran the steps again and found that the advice ignored picks and bans already made in the current game; that was changed too.
 
 The rest of this file is the record of the first version (`web/`), as written on 2026-12-13.
 

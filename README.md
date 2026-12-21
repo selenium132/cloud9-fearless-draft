@@ -11,7 +11,7 @@ Built for the Cloud9 x JetBrains hackathon, category 2 (League of Legends draft 
 ## How a coach uses it
 
 1. Choose the opponent and the game. The page lists the three champions the opponent is most likely to pick among those still open, and who would pick each.
-2. It names one to take and two to ban. A pick removes the champion for the rest of the series; a ban lasts one game. The one to take is the champion a player on your side has used most recently.
+2. It names one to take and two to ban. A pick removes the champion for the rest of the series; a ban lasts one game. The one to take is the champion a player on your side has played most, with recent games counting more. Once a player has picked, or the bans are used up, the suggestion changes.
 3. Click a champion to see where the number comes from: the player's own games, the date of the last one, what the role has been playing across all teams, and what to expect if it is gone.
 4. Ban something and the list changes. Type a pick or a ban as it happens. Copy the plan as text for the draft room.
 5. For a series that has been played, press "Show the real picks" and see where the board was wrong.

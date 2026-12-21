@@ -31,26 +31,41 @@ const who = e => e.by.filter((x, i) => i === 0 || x.s >= .02).map(x => {
   return `${p.name} (${ROLES[p.role]}) ${pct(x.s)}: ${history(p, e.c)}`;
 });
 
+const MAX_BANS = 10;
+const seated = side => seats(side === "t" ? m.them : m.us, m.meta, DATA.prior,
+  states[at].gone.filter(x => x.g === game && x.t === side && (x.live || !played())).map(x => x.c));
+const openBoard = () => board(m.them, m.meta, DATA.prior, closed(), seated("t"));
+const chooseTake = top => toTake(top.map(e => e.c), m.us, m.asof, seated("u"));
+
+function headline(top, take) {
+  if (!top.length) return `${m.opponent}'s five picks are in.`;
+  const rest = top.filter(e => !take || e.c !== take.c).map(e => e.c);
+  const list = rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0];
+  if (bans().length >= MAX_BANS) return take ? `Bans are done. Try to take ${take.c}.` : `Bans are done. Expect ${list}.`;
+  return (take ? `Try to take ${take.c}. ` : "") + (list ? `Ban ${list}.` : "");
+}
+
 function advice(e, take) {
   if (take && take.c === e.c) return `Take it: ${take.name} has ${take.n} games on it, last on ${niceDate(take.last)}.` +
     (game < 5 ? ` A pick also keeps it from ${m.opponent} for the rest of the series.` : "");
+  const start = bans().length >= MAX_BANS ? "Be ready for it." : "Ban it.";
   const p = m.us.map(x => ({ name: x.name, v: x.own[e.c] })).filter(x => x.v).sort((x, y) => y.v[0] - x.v[0])[0];
-  return p ? `Ban it. On your side, ${p.name} has ${plural(p.v[1], "game")} on it, last on ${niceDate(p.v[2])}.` : "Ban it. No one on your side has played it.";
+  return p ? `${start} On your side, ${p.name} has ${plural(p.v[1], "game")} on it, last on ${niceDate(p.v[2])}.` : `${start} No one on your side has played it.`;
 }
 
 function drawTop(list) {
-  const top = list.slice(0, 3), take = toTake(top.map(e => e.c), m.us, m.asof);
-  const rest = top.filter(e => !take || e.c !== take.c).map(e => e.c);
-  $("decide").textContent = take ? `Try to take ${take.c}. Ban ${rest.join(" and ")}.` : `Ban ${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}.`;
+  const top = list.slice(0, 3), take = chooseTake(top);
+  $("decide").textContent = headline(top, take);
   $("top").innerHTML = top.map(e => `<div class="pick"><div class="n">${pct(e.s)}<small>likely pick</small></div>
 <div><button class="c" type="button" data-why="${esc(e.c)}">${esc(e.c)}</button>
 <p>${who(e).map(esc).join("<br>")}</p><p class="do">${esc(advice(e, take))}</p></div>
-<button class="x" type="button" data-ban="${esc(e.c)}">Ban ${esc(e.c)}</button></div>`).join("");
+${bans().length < MAX_BANS ? `<button class="x" type="button" data-ban="${esc(e.c)}">Ban ${esc(e.c)}</button>` : ""}</div>`).join("");
   $("banned").innerHTML = bans().length ? "Banned in this game (click to undo): " +
     bans().map(c => `<button type="button" data-unban="${esc(c)}">${esc(c)}</button>`).join("") : "";
 }
 
 function drawWhy(list) {
+  if (!focus && !list.length) { $("why").innerHTML = "<h2>Nothing left to deal with</h2><p>Choose the next game above.</p>"; return; }
   const c = focus || list[0].c, e = list.find(x => x.c === c);
   const p = m.them[e ? e.by[0].i : 0], role = m.meta[p.role][c] || 0;
   const own = p.own[c] ? p.own[c][0] : 0, total = own + DATA.prior * role;
@@ -66,11 +81,12 @@ function drawWhy(list) {
 
 function drawFive(shut) {
   $("fiveTitle").textContent = `${m.opponent}'s five players`;
-  $("five").innerHTML = m.them.map(p => {
+  const done = seated("t");
+  $("five").innerHTML = m.them.map((p, i) => {
     const top = shares(p, m.meta[p.role], DATA.prior, shut).slice(0, 3), lost = goneGames(p, shut);
     return `<tr><th scope="row">${esc(p.name)} <span style="font-weight:400;color:var(--soft)">${ROLES[p.role]}</span></th>
-<td class="g">${lost} of ${p.games} (${p.games ? pct(lost / p.games) : "0%"})<span class="m"> past games on champions now gone</span></td>` + top.map(x =>
-      `<td><button type="button" data-why="${esc(x.c)}" style="--w:${pct(x.s)}">${esc(x.c)}<b>${pct(x.s)}</b></button></td>`).join("") + "</tr>";
+<td class="g">${lost} of ${p.games} (${p.games ? pct(lost / p.games) : "0%"})<span class="m"> past games on champions now gone</span></td>` + (done.has(i) ? '<td colspan="3">Has picked in this game</td>' : top.map(x =>
+      `<td><button type="button" data-why="${esc(x.c)}" style="--w:${pct(x.s)}">${esc(x.c)}<b>${pct(x.s)}</b></button></td>`).join("")) + "</tr>";
   }).join("");
 }
 
@@ -107,7 +123,7 @@ function drawCheck() {
 }
 
 function draw() {
-  const shut = closed(), list = board(m.them, m.meta, DATA.prior, shut);
+  const shut = closed(), list = openBoard();
   const n = gone().filter(x => x.g < game).length, want = 10 * (game - 1);
   $("games").innerHTML = Array.from({ length: lastGame() }, (_, i) =>
     `<button type="button" data-game="${i + 1}" aria-pressed="${i + 1 === game}" aria-label="Game ${i + 1}">${i ? "" : "Game "}${i + 1}</button>`).join("");
@@ -121,8 +137,8 @@ function draw() {
 }
 
 function planText() {
-  const list = board(m.them, m.meta, DATA.prior, closed()).slice(0, 3), take = toTake(list.map(e => e.c), m.us, m.asof);
-  return [`Game ${game} against ${m.opponent}`, bans().length ? "Banned: " + bans().join(", ") : "",
+  const list = openBoard().slice(0, 3), take = chooseTake(list);
+  return [`Game ${game} against ${m.opponent}`, headline(list, take), bans().length ? "Banned: " + bans().join(", ") : "",
     ...list.map((e, i) => `${i + 1}. ${e.c} ${pct(e.s)}. ${advice(e, take)}`),
     ...m.them.map(p => `${p.name}: ` + shares(p, m.meta[p.role], DATA.prior, closed()).slice(0, 3).map(x => `${x.c} ${pct(x.s)}`).join(", "))].filter(Boolean).join("\n");
 }
@@ -131,7 +147,7 @@ function enter(c, how, g) {
   const side = states[at].gone.filter(x => x.g === g && x.t === how);
   if (!c) return "Choose a champion from the list";
   if (closed().has(c)) return "Already gone or banned";
-  if (how === "ban" && bans().length >= 10) return "Ten bans are already entered";
+  if (how === "ban" && bans().length >= MAX_BANS) return "Ten bans are already entered";
   if (how !== "ban" && side.length >= 5 && !(played() && g === game && side.every(x => !x.live))) return `Five picks are already entered for that side in game ${g}`;
   if (how === "ban") bans().push(c); else states[at].gone.push({ c, g, t: how, live: true });
   return "";

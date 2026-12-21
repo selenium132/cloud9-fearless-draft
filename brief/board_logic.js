@@ -15,9 +15,10 @@ export function shares(player, meta, prior, closed) {
 }
 
 // Champion -> expected picks by the five players, split by player (largest share first).
-export function board(five, meta, prior, closed) {
+export function board(five, meta, prior, closed, seated = new Set()) {
   const sum = new Map();
   five.forEach((p, i) => {
+    if (seated.has(i)) return;  // this player has already picked in the current game
     for (const { c, s } of shares(p, meta[p.role], prior, closed)) {
       const e = sum.get(c) || { c, s: 0, by: [] };
       e.s += s; e.by.push({ i, s });
@@ -35,15 +36,31 @@ export function goneGames(player, closed) {
   return n;
 }
 
-// Of the champions on the list, the one our side should try to take: the most recently used by one
-// of our players. Null when nobody has MIN_OWN games on any of them with the last inside RECENT days.
+// Of the champions on the list, the one our side should try to take: the one a player of ours has
+// played most, recent games counting more. Null when nobody has MIN_OWN games on any of them with the last inside RECENT days.
 export const MIN_OWN = 3, RECENT = 60;
-export function toTake(names, us, asof) {
+export function toTake(names, us, asof, seated = new Set()) {
   let best = null;
-  for (const c of names) for (const p of us) {
+  for (const c of names) for (const [i, p] of us.entries()) {
+    if (seated.has(i)) continue;
     const v = p.own[c];
     if (!v || v[1] < MIN_OWN || (new Date(asof) - new Date(v[2])) / 864e5 > RECENT) continue;
     if (!best || v[0] > best.w) best = { c, name: p.name, w: v[0], n: v[1], last: v[2] };
   }
   return best;
+}
+
+// Which players have already picked, given the champions their side picked in the current game:
+// each champion goes to the player most likely to be on it who has no champion yet.
+export function seats(five, meta, prior, champions) {
+  const taken = new Set();
+  for (const c of champions) {
+    let best = -1, top = -1;
+    five.forEach((p, i) => {
+      const s = (p.own[c] ? p.own[c][0] : 0) + prior * (meta[p.role][c] || 0);
+      if (!taken.has(i) && s > top) { top = s; best = i; }
+    });
+    if (best >= 0) taken.add(best);
+  }
+  return taken;
 }

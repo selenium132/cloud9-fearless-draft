@@ -59,6 +59,16 @@ def test_js_matches_python():
     assert all(abs(got[c] - expected[c]) < 1e-9 for c in got)
 
 
+def test_a_player_who_has_picked_leaves_the_board():
+    code = ("import {board,seats,toTake} from './board_logic.js';"
+            "const p=(r,c)=>({role:r,games:9,own:{[c]:[5,9,'2026-01-01']}});const five=[p(0,'A'),p(1,'B')],meta=[{A:.5},{B:.5}];"
+            "const s=seats(five,meta,20,['B']);const names=board(five,meta,20,new Set(['B']),s).map(x=>x.c);"
+            "console.log(JSON.stringify([[...s],names,toTake(['A'],five,'2026-01-09').name===undefined,"
+            "toTake(['A'],five,'2026-01-09',new Set([0])),toTake(['A'],five,'2026-06-01')]));")
+    run = subprocess.run(["node", "--input-type=module", "-e", code], cwd=HERE, text=True, check=True, capture_output=True)
+    assert json.loads(run.stdout) == [[1], ["A"], True, None, None]
+
+
 if __name__ == "__main__":
     tests = [f for n, f in sorted(globals().items()) if n.startswith("test_")]
     for f in tests:
