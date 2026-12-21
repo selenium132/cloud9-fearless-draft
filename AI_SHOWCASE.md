@@ -1,4 +1,28 @@
-# AI workflow case study
+# How AI and JetBrains tools were used
+
+Project: What's Left, a Fearless draft board (category 2). Pen name author.
+
+## The short version (2026-12-22)
+
+| Tool | Used? | For what |
+|---|---|---|
+| PyCharm 2026.3.1 | Yes, from the command line only | Code inspection of `web/` (12/13) and `brief/coach_brief*.py`, `make_demo_data.py`, `extract_draft.py` (12/17). The findings led to code changes, listed below. |
+| PyCharm window, Junie, JetBrains Air, WebStorm | No | Not used on any part so far. |
+| General AI coding assistant | Yes | Wrote most of the code and text under the author's direction. |
+
+The board itself (`next_pick.py`, `board_check.py`, `build_board.py`, `board_*.js`, written 12/22) has **not** been through a JetBrains tool yet. An inspection was started that day and the application did not start on the machine.
+
+## Three problems on the board, and how they were found
+
+1. **A result that was too good.** The first check said the board caught 39% of picks and a plain role list 15%. The role list was broken: roles were read from the roster order, and some teams are listed differently. After inferring roles, the role list reached 44% and the gain shrank to one point. The page and README report the one point.
+2. **Players without history.** With a fixed 30-day window, Team Liquid's five players had no games before their September series. Older games now count with a falling weight.
+3. **Lost entries.** A second AI reviewer was told to use the page like an analyst and break it. It found that going back one game erased 13 entered picks, that Enter in game 1 filed a pick under game 0, and that the advice said "you can pick it" for 62 of 75 names. All three were changed, then the same steps were run again.
+
+The rest of this file is the record of the first version (`web/`), as written on 2026-12-13.
+
+---
+
+## Record of the first version
 
 Project: a Fearless Draft organizer with a champion-pool depletion alert (Category 2, League of Legends). Author: pen name only.
 

@@ -8,3 +8,9 @@ rules_specifics_*.md
 docs/
 *.txt
 __pycache__/
+README_A2*.md
+brief/demo/demo_all_teams*.html
+brief/demo/demo_brief_*.html
+*.sqlite
+brief/demo_video_script_a2*.md
+brief/backtest_1217.csv

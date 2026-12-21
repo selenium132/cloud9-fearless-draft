@@ -1,0 +1,66 @@
+"""Tests for the board on made-up data: Fearless locks, no look-ahead, and JS equal to Python."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import sqlite3
+import subprocess
+import tempfile
+from pathlib import Path
+
+import board_check as bc
+import build_board as bb
+import make_demo_data as md
+import next_pick as np
+
+HERE = Path(__file__).resolve().parent
+
+
+def made_up():
+    path = os.path.join(tempfile.mkdtemp(), "d.sqlite")
+    md.make(path)
+    return sqlite3.connect(path)
+
+
+def test_no_look_ahead():
+    rows = [(dt.date(2026, 1, 1), "A"), (dt.date(2026, 1, 9), "B"), (dt.date(2026, 1, 10), "C")]
+    assert set(np.weigh(rows, dt.date(2026, 1, 9), 45)) == {"A"}
+
+
+def test_shares_drop_closed_and_sum_to_one():
+    s = bc.shares({"A": .5, "B": .3, "C": .2}, {"A"})
+    assert "A" not in s and abs(sum(s.values()) - 1) < 1e-9 and abs(s["B"] - .6) < 1e-9
+
+
+def test_roles_are_recovered_when_the_order_is_mixed():
+    games, picks = np.load(made_up())
+    truth = {pid: np.ROLES.index(name.split("-")[1]) for five in picks.values() for pid, name, _ in five}
+    for i, key in enumerate(sorted(picks)):
+        if i % 5 == 0:
+            picks[key] = picks[key][::-1]
+    assert np.infer_roles(picks) == truth
+
+
+def test_js_matches_python():
+    data = bb.collect(made_up(), "T1", last=3, upcoming="T2")
+    assert data["matchups"][0]["record"] == [] and len(data["matchups"]) == 4
+    m = data["matchups"][1]
+    closed = set(m["record"][0]["us"] + m["record"][0]["them"])
+    scores = [{c: p["own"].get(c, [0])[0] + np.PRIOR * m["meta"][p["role"]].get(c, 0)
+               for c in set(p["own"]) | set(m["meta"][p["role"]])} for p in m["them"]]
+    expected = bc.board(scores, closed)
+    code = ("import {board} from './board_logic.js';let t='';for await(const x of process.stdin)t+=x;"
+            "const q=JSON.parse(t);console.log(JSON.stringify(board(q.m.them,q.m.meta,q.prior,new Set(q.closed))));")
+    run = subprocess.run(["node", "--input-type=module", "-e", code], cwd=HERE, text=True, check=True, capture_output=True,
+                         input=json.dumps({"m": m, "prior": np.PRIOR, "closed": sorted(closed)}))
+    got = {x["c"]: x["s"] for x in json.loads(run.stdout)}
+    assert set(got) == set(expected) and not closed & set(got)
+    assert all(abs(got[c] - expected[c]) < 1e-9 for c in got)
+
+
+if __name__ == "__main__":
+    tests = [f for n, f in sorted(globals().items()) if n.startswith("test_")]
+    for f in tests:
+        f()
+    print("ok", len(tests))

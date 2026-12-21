@@ -1,69 +1,64 @@
-# Draft brief for coaches
+# What's Left: a Fearless draft board
 
-One page that shows how an opponent drafts in Fearless series, read in about a minute.
+In a Fearless series, a champion picked once cannot be picked again by either team. By game 3, twenty are gone, and the notes a coach made before the series no longer match what the opponent can play. This page answers one question between games: **what will they pick now, and do we ban it or take it ourselves?**
 
-**[Open the demo](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/)** (runs in the browser, made-up teams)
+**[Open the board](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/)** (runs in the browser; real Cloud9 series from the hackathon data)
 
-Built for the Cloud9 x JetBrains hackathon, category 2 (coach support).
+Built for the Cloud9 x JetBrains hackathon, category 2 (League of Legends draft preparation).
 
-![Demo page with made-up teams: the leading facts, the team's first three bans and the bans against it, split by games 1-2 and games 3-5](brief/demo/demo_shot.png)
+![The board before game 3 against LYON: three likely picks with a suggestion for each, and the reasons beside them](brief/demo/board_shot.png)
 
-## What the page answers
+## How a coach uses it
 
-In a Fearless series a champion picked in one game is locked for the rest of the series. A coach scouting an opponent needs to know what that team bans first, what other teams ban against it, and what it only turns to in games 3 to 5. Every number is shown as n/N (games out of games), next to the share for other teams on the same dates.
+1. Choose the opponent and the game. The page lists the three champions the opponent is most likely to pick among those still open, and who would pick each.
+2. It names one to take and two to ban. A pick removes the champion for the rest of the series; a ban lasts one game. The one to take is the champion a player on your side has used most recently.
+3. Click a champion to see where the number comes from: the player's own games, the date of the last one, what the role has been playing across all teams, and what to expect if it is gone.
+4. Ban something and the list changes. Type a pick or a ban as it happens. Copy the plan as text for the draft room.
+5. For a series that has been played, press "Show the real picks" and see where the board was wrong.
 
-The page leads with up to three facts picked by how far the team is from other teams (a fact appears only when its count is large enough: the ban facts need 5 games, the games 3-5 fact needs 2; the games 3-5 fact is a record of past picks, not a forecast; in the made-up demo, five teams show two facts and one shows three), then two tables (the team's first three bans, bans against the team), the games 3 to 5 picks, and each player's champion pool.
+## How good are the numbers?
 
-## Problem and audience
+Checked on the newest 219 of 728 series, using only games from before each series.
 
-Before a series, a coach or analyst has to read many past drafts to learn what an opponent bans first and what it changes once Fearless locks its first picks. This page puts those counts next to the share for other teams on the same dates, so the team's own habits stand out from the common ones.
+| | Board | Same board without knowing the opponent |
+|---|---|---|
+| A pick was among the three names shown for that player | 46.0% | 44.9% |
+| The same, once the bans of that game are known | 56.5% | 56.0% |
 
-What the data shows about Fearless: none of the 728 valid series has a champion picked twice, by either team. Every Game 3 (307 games) starts with 20 champions locked and every Game 5 (30 games) with 40. The games 3 to 5 column lists what a team picked after its earlier choices were locked. A held-out check (below) found that this list did not predict the next series better than a league-wide list, so the page reports past picks and makes no forecast.
+| Shown for one player, bans known | How often it was picked |
+|---|---|
+| 14% | 15% |
+| 24% | 26% |
+| 34% | 33% |
+| 46% | 32% (175 cases) |
 
-Checked so far: the extraction matches the raw event files (1,741 games, 34,703 draft actions), and the demo runs in a browser at 390 px and 1280 px wide with six made-up teams. Not checked: results with a real team, any effect on win rate, and use by an actual coach.
+So a player's percentages up to about 34% can be read as they are; higher ones are too high. The large numbers at the top are for the whole team before any ban: names shown at 22% were picked 31% of the times nobody banned them. Knowing the opponent adds about one point over a list of what each role is playing. The use of the board is keeping up with what is gone and showing the reasons, more than out-guessing the league.
 
-## Try it without any data
+It does not estimate win rate, and no working coach has used it yet. Method, settings and intervals: [METHODOLOGY_board.md](brief/METHODOLOGY_board.md).
 
-The [hosted demo](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/) is `brief/demo/index.html`. It also opens from disk with no server. Pick a team in the selector. All teams, players and champions in it are made up; no match data is in this repository.
+## Run it for another team
 
-Rebuild the demo:
+The hackathon data is not in this repository. With your own copy:
 
     cd brief
-    python3 make_demo_data.py demo/new_demo.sqlite
-    python3 coach_brief_all.py demo/new_demo.sqlite demo/new_all_teams.html --notice "Demo with made-up data"
+    python3 extract_draft.py <data folder> draft.sqlite
+    python3 build_board.py draft.sqlite board.html --us TEAM_ID --next OPPONENT_ID
 
-## Use it on real data
-
-The GRID data is not in this repository and must not be committed (see `.gitignore`). With a local copy:
-
-    python3 extract_draft.py <grid_root> <draft.sqlite>
-    python3 coach_brief.py <draft.sqlite> <team_id> <out.html> [--us TEAM_ID] [--all-games] [--min-n 8]
-    python3 coach_brief_all.py <draft.sqlite> <out.html> [--min-games 8]
-
-By default only games played by a team's latest five players count. Sessions GRID marked invalid are left out. Columns with fewer than 8 games carry a warning.
+The result is one HTML file that works without a network. Python 3.9 or later, no packages (`zstd` for the extraction).
 
 ## Checks
 
     cd brief
-    python3 test_brief.py
-    python3 test_coach_brief.py
-    python3 test_demo.py
+    python3 test_board.py                     # locks, no look-ahead, JavaScript equal to Python
+    python3 next_pick.py draft.sqlite         # first table
+    python3 board_check.py draft.sqlite       # both tables
 
-The extraction was compared with the raw event files: 1,741 games and 34,703 draft actions matched. The first extraction missed 7 actions from 5 games; the fix is in `extract_draft.py`.
+## What else is here
 
-Held-out check (`brief/backtest_1217.md`): history = oldest 70% of the 728 series, scored = newest 30%, 196 team-series. A team's own games 3-5 pick list (top 3 or 5, Fearless-filtered) hit 0.109 / 0.115 of its later games 3-5 picks; a league-wide list hit 0.151 / 0.143.
-Where the interval excludes zero the team list is lower, and for teams with at least 30 history picks it shows no difference. The "picked only in games 3-5" fact line hit 0.059 against 0.186 for a league-wide list of the same size. The table reports what a team has done.
+- `brief/coach_brief.py`: a printed summary of one opponent's bans and picks. [Example with made-up teams](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/brief_madeup.html).
+- `web/`: the first version, a pool counter and series planner.
+- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used.
 
-## Limits
+## Data and license
 
-- The tool counts picks and bans. It does not model win rate and has not been tried by a working coach.
-- Counts are per game, not per series.
-- The earlier depletion alert and series planner stay in `web/`; their tests and limits are in `web/BENCH.md` and `METHODOLOGY.md`.
-
-## License and disclaimer
-
-MIT, see `LICENSE`. Not affiliated with or endorsed by Cloud9, JetBrains, GRID, or the game's publisher. The demo uses made-up teams, players and champions and contains no game assets.
-
-## How it was built
-
-`brief/METHODOLOGY_brief_1217.md` covers the method and the checks. `workflow-story/index_a2_1217.md` covers the AI-assisted workflow. PyCharm's headless inspection was run on the code before and after the fixes (`inspection_results/SUMMARY_1217_before_after.md`).
+Code: MIT. The hosted page holds counts per player and the draft records of eight Cloud9 series, taken from the GRID data provided for the hackathon. The organizers confirmed on the hackathon forum that a public demo may show such results; the source files are not included and stay under their own license. Not made or endorsed by Cloud9, JetBrains, GRID or Riot Games.
