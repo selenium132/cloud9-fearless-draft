@@ -1,0 +1,14 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>103</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyRedundantParenthesesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Redundant parentheses</problem_class>
+  <description>Remove redundant parentheses</description>
+  <highlighted_element>({c: v / n for c, v in first.items()}, {c: v / n for c, v in against.items()}, n)</highlighted_element>
+  <language>Python</language>
+  <offset>11</offset>
+  <length>81</length>
+</problem>
+</problems>

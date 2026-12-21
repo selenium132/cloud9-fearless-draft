@@ -1,0 +1,124 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>45</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 's' from outer scope</description>
+  <highlighted_element>s</highlighted_element>
+  <language>Python</language>
+  <offset>35</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>98</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'd' from outer scope</description>
+  <highlighted_element>d</highlighted_element>
+  <language>Python</language>
+  <offset>13</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>99</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'm' from outer scope</description>
+  <highlighted_element>m</highlighted_element>
+  <language>Python</language>
+  <offset>8</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>107</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'k' from outer scope</description>
+  <highlighted_element>k</highlighted_element>
+  <language>Python</language>
+  <offset>12</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>108</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'r' from outer scope</description>
+  <highlighted_element>r</highlighted_element>
+  <language>Python</language>
+  <offset>41</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>109</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'r' from outer scope</description>
+  <highlighted_element>r</highlighted_element>
+  <language>Python</language>
+  <offset>52</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>110</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'r' from outer scope</description>
+  <highlighted_element>r</highlighted_element>
+  <language>Python</language>
+  <offset>49</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>111</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'm' from outer scope</description>
+  <highlighted_element>m</highlighted_element>
+  <language>Python</language>
+  <offset>12</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>111</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'lo' from outer scope</description>
+  <highlighted_element>lo</highlighted_element>
+  <language>Python</language>
+  <offset>15</offset>
+  <length>2</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>111</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'hi' from outer scope</description>
+  <highlighted_element>hi</highlighted_element>
+  <language>Python</language>
+  <offset>19</offset>
+  <length>2</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/backtest_1217.py</file>
+  <line>111</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/backtest_1217.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'r' from outer scope</description>
+  <highlighted_element>r</highlighted_element>
+  <language>Python</language>
+  <offset>79</offset>
+  <length>1</length>
+</problem>
+</problems>

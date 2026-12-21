@@ -1,0 +1,26 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>168</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="DuplicatedCode" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Duplicated code fragment</problem_class>
+  <description>Duplicate code: lines 168-173</description>
+  <highlighted_element>r, more = rows_for(p1)</highlighted_element>
+  <language>Python</language>
+  <offset>4</offset>
+  <length>22</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>182</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="DuplicatedCode" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Duplicated code fragment</problem_class>
+  <description>Duplicate code: lines 182-187</description>
+  <highlighted_element>r, more = rows_for(vs)</highlighted_element>
+  <language>Python</language>
+  <offset>4</offset>
+  <length>22</length>
+</problem>
+</problems>

@@ -1,0 +1,14 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>122</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyStringFormatInspection" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Errors in string formatting operations</problem_class>
+  <description>Format spec is not supported for 'UnsafeUnion[int, Unknown] | Literal[0]' ('object.__format__' only accepts empty string)</description>
+  <highlighted_element>:.0f</highlighted_element>
+  <language>Python</language>
+  <offset>71</offset>
+  <length>4</length>
+</problem>
+</problems>

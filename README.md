@@ -1,63 +1,69 @@
-# Fearless draft depletion alert
+# Draft brief for coaches
 
-A small browser tool for Fearless-format League of Legends drafts. It tracks which champions are locked after each game of a series and warns when a role's remaining pool falls to a threshold. It also ranks bans by how scarce the role already is, and shows an opponent's pick/ban tendencies per game number with denominators (n/N).
+One page that shows how an opponent drafts in Fearless series, read in about a minute.
 
-Built for the Cloud9 x JetBrains hackathon, category 2.
+**[Open the demo](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/)** (runs in the browser, made-up teams)
 
-## What it does
+Built for the Cloud9 x JetBrains hackathon, category 2 (coach support).
 
-- `web/draft_state.js`: series state machine (Bo3/Bo5). `lockRule` is `pick` (only picks lock) or `pickban` (bans lock too). `depletionAlert` and `banPriority` work per role.
-- `web/tendency_report.js`: per game number, how many of N series an opponent used each champion. If N is below `minN`, the counts are shown with no recommendation. Champions the opponent favored earlier and that are now locked are flagged.
-- `web/alert_view.html` + `alert_view.js`: the screen. Without input files it runs on synthetic data.
-- `web/fearless_search.js` (port of `fearless_search.py`; `web/test_fearless_search_parity.mjs` checks both give the same plan and objective on 25 seeds): feeds the Series plan panel.
-- `web/role_pools_build.py`: builds role pools from a local roster CSV (Python 3, standard library only). See `web/ROLEPOOLS.md`.
+![Demo page with made-up teams: the leading facts, the team's first three bans and the bans against it, split by games 1-2 and games 3-5](brief/demo/demo_shot.png)
 
-## Run
+## What the page answers
 
-    cd web
-    node test_draft.mjs
-    node test_tendency.mjs
-    python3 -m http.server 8000   # then open http://localhost:8000/alert_view.html
+In a Fearless series a champion picked in one game is locked for the rest of the series. A coach scouting an opponent needs to know what that team bans first, what other teams ban against it, and what it only turns to in games 3 to 5. Every number is shown as n/N (games out of games), next to the share for other teams on the same dates.
 
-Requires Node 20 or later for the tests. Nothing is uploaded: JSON files are read in the browser only.
+The page leads with up to three facts picked by how far the team is from other teams (a fact appears only when its count is large enough: the ban facts need 5 games, the games 3-5 fact needs 2; the games 3-5 fact is a record of past picks, not a forecast; in the made-up demo, five teams show two facts and one shows three), then two tables (the team's first three bans, bans against the team), the games 3 to 5 picks, and each player's champion pool.
 
-## Series plan panel
+## Problem and audience
 
-The top of `alert_view.html` has a Series plan table on synthetic example data (not a real team). For each role it lists the champion to play in games 1 to 5 under Fearless locks, the planner's choice next to a frequency baseline (most comfortable champion every game), and the game in which each role pool runs empty. In the bundled example the planner and the baseline run out of Jungle, Bot and Support in the same game; the planner mainly changes the order, so the weakest game total is higher in some seeds. This is a local search over synthetic comfort values, not a win-rate model.
+Before a series, a coach or analyst has to read many past drafts to learn what an opponent bans first and what it changes once Fearless locks its first picks. This page puts those counts next to the share for other teams on the same dates, so the team's own habits stand out from the common ones.
 
-## Worked scenario (synthetic data, not a real team)
+What the data shows about Fearless: none of the 728 valid series has a champion picked twice, by either team. Every Game 3 (307 games) starts with 20 champions locked and every Game 5 (30 games) with 40. The games 3 to 5 column lists what a team picked after its earlier choices were locked. A held-out check (below) found that this list did not predict the next series better than a league-wide list, so the page reports past picks and makes no forecast.
 
-A coach prepares for a Bo5 and wants to know when the pools get thin. With the synthetic fixture (`web/fixtures_synth.mjs`: 5 roles x 14 champions, each game locks 2 picks per role) and threshold 6, `depletionAlert` gives:
+Checked so far: the extraction matches the raw event files (1,741 games, 34,703 draft actions), and the demo runs in a browser at 390 px and 1280 px wide with six made-up teams. Not checked: results with a real team, any effect on win rate, and use by an actual coach.
 
-| Games played | Remaining per role | Roles flagged |
-|---|---|---|
-| 2 | 10 | none |
-| 3 | 8 | none |
-| 4 | 6 | all five (Game 5 is the first draft where every role is at the threshold) |
+## Try it without any data
 
-At that point `banPriority` lists the scarcest roles first, so the coach sees before Game 5 that a ban in a flagged role removes one of the last 6 options. The numbers come from the fixture, not from real matches; a real pool needs the local GRID build. The tool does not predict a win rate.
+The [hosted demo](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/) is `brief/demo/index.html`. It also opens from disk with no server. Pick a team in the selector. All teams, players and champions in it are made up; no match data is in this repository.
 
-## Benchmark (synthetic data)
+Rebuild the demo:
 
-On 100 simulated Fearless Bo5 series (synthetic champions and preferences, seed fixed, no GRID data; `node web/bench_fearless.mjs 100`), a plan that ignores locks had its first planned champion locked in 4954 of 50,000 steps; the tool's plan had 0.
-Overlap within a game was higher with the tool (881 vs 457 steps), and role exhaustion was the same in both (248 forced out-of-role picks). Full table and limits: `web/BENCH.md`.
+    cd brief
+    python3 make_demo_data.py demo/new_demo.sqlite
+    python3 coach_brief_all.py demo/new_demo.sqlite demo/new_all_teams.html --notice "Demo with made-up data"
 
-## Data
+## Use it on real data
 
-The GRID data is not included in this repository and must not be committed (see `.gitignore`). Build the role-pool JSON locally by following `web/ROLEPOOLS.md`. The tendency panel takes a local JSON of the form `{"rows":[{"series","game","team","kind":"pick|ban","champ"}]}`.
+The GRID data is not in this repository and must not be committed (see `.gitignore`). With a local copy:
 
-## JetBrains tool use
+    python3 extract_draft.py <grid_root> <draft.sqlite>
+    python3 coach_brief.py <draft.sqlite> <team_id> <out.html> [--us TEAM_ID] [--all-games] [--min-n 8]
+    python3 coach_brief_all.py <draft.sqlite> <out.html> [--min-games 8]
 
-PyCharm 2026.3.1 was run once as a headless code inspector on 2026-12-13 (`inspect.sh`, profile in `.idea/inspectionProfiles/`). It reported 27 problems; 21 were changed. See `JETBRAINS_INSPECTION_RESULTS.md` for the command, counts and limits, and `AI_SHOWCASE.md` for the status of each tool. Junie, Air and WebStorm were not used.
+By default only games played by a team's latest five players count. Sessions GRID marked invalid are left out. Columns with fewer than 8 games carry a warning.
 
-## Methodology
+## Checks
 
-See `METHODOLOGY.md` (approach, data, checks run, benchmark limits, AI use).
+    cd brief
+    python3 test_brief.py
+    python3 test_coach_brief.py
+    python3 test_demo.py
 
-## License
+The extraction was compared with the raw event files: 1,741 games and 34,703 draft actions matched. The first extraction missed 7 actions from 5 games; the fix is in `extract_draft.py`.
 
-MIT, see `LICENSE`.
+Held-out check (`brief/backtest_1217.md`): history = oldest 70% of the 728 series, scored = newest 30%, 196 team-series. A team's own games 3-5 pick list (top 3 or 5, Fearless-filtered) hit 0.109 / 0.115 of its later games 3-5 picks; a league-wide list hit 0.151 / 0.143.
+Where the interval excludes zero the team list is lower, and for teams with at least 30 history picks it shows no difference. The "picked only in games 3-5" fact line hit 0.059 against 0.186 for a league-wide list of the same size. The table reports what a team has done.
 
-## Disclaimer
+## Limits
 
-This project is not affiliated with or endorsed by Riot Games, Cloud9, or JetBrains. It is an unofficial tool created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games; Riot Games does not endorse or sponsor this project. No Riot logos or trademarks are used, and champion names appear only as factual data labels.
+- The tool counts picks and bans. It does not model win rate and has not been tried by a working coach.
+- Counts are per game, not per series.
+- The earlier depletion alert and series planner stay in `web/`; their tests and limits are in `web/BENCH.md` and `METHODOLOGY.md`.
+
+## License and disclaimer
+
+MIT, see `LICENSE`. Not affiliated with or endorsed by Cloud9, JetBrains, GRID, or the game's publisher. The demo uses made-up teams, players and champions and contains no game assets.
+
+## How it was built
+
+`brief/METHODOLOGY_brief_1217.md` covers the method and the checks. `workflow-story/index_a2_1217.md` covers the AI-assisted workflow. PyCharm's headless inspection was run on the code before and after the fixes (`inspection_results/SUMMARY_1217_before_after.md`).

@@ -1,0 +1,37 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>170</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyTypeCheckerInspection" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Incorrect type</problem_class>
+  <description>'-' is not supported between 'float' and 'UnsafeUnion[float | int, float | int | Literal[0]]'</description>
+  <highlighted_element>-</highlighted_element>
+  <language>Python</language>
+  <offset>40</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>184</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyTypeCheckerInspection" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Incorrect type</problem_class>
+  <description>'-' is not supported between 'float' and 'UnsafeUnion[float | int, float | int | Literal[0]]'</description>
+  <highlighted_element>-</highlighted_element>
+  <language>Python</language>
+  <offset>41</offset>
+  <length>1</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/brief/extract_draft.py</file>
+  <line>77</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/extract_draft.py" />
+  <problem_class id="PyTypeCheckerInspection" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Incorrect type</problem_class>
+  <description>Expected type 'Iterable[SupportsLenAndGetItem[str | Buffer | int | float | None | Any] | Mapping[str, str | Buffer | int | float | None | Any]]', got 'list[SupportsDunderLT[Any] | SupportsDunderGT[Any]]' instead</description>
+  <highlighted_element>rows</highlighted_element>
+  <language>Python</language>
+  <offset>74</offset>
+  <length>4</length>
+</problem>
+</problems>

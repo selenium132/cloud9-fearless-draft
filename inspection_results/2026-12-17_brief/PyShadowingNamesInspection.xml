@@ -1,0 +1,103 @@
+<problems is_local_tool="true">
+<problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>146</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'k' from outer scope</description>
+  <highlighted_element>k</highlighted_element>
+  <language>Python</language>
+  <offset>21</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>147</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'total' from outer scope</description>
+  <highlighted_element>total</highlighted_element>
+  <language>Python</language>
+  <offset>8</offset>
+  <length>5</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>148</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'shown' from outer scope</description>
+  <highlighted_element>shown</highlighted_element>
+  <language>Python</language>
+  <offset>8</offset>
+  <length>5</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>148</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'more' from outer scope</description>
+  <highlighted_element>more</highlighted_element>
+  <language>Python</language>
+  <offset>15</offset>
+  <length>4</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>149</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'c' from outer scope</description>
+  <highlighted_element>c</highlighted_element>
+  <language>Python</language>
+  <offset>46</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>181</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'c' from outer scope</description>
+  <highlighted_element>c</highlighted_element>
+  <language>Python</language>
+  <offset>44</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>197</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'c' from outer scope</description>
+  <highlighted_element>c</highlighted_element>
+  <language>Python</language>
+  <offset>47</offset>
+  <length>1</length>
+</problem><problem>
+  <file>file://$PROJECT_DIR$/brief/coach_brief.py</file>
+  <line>242</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/coach_brief.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'p' from outer scope</description>
+  <highlighted_element>p</highlighted_element>
+  <language>Python</language>
+  <offset>61</offset>
+  <length>1</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/brief/make_demo_data.py</file>
+  <line>41</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/make_demo_data.py" />
+  <problem_class id="PyShadowingNamesInspection" severity="WEAK WARNING" attribute_key="INFO_ATTRIBUTES">Shadowing names from outer scopes</problem_class>
+  <description>Shadows name 'a' from outer scope</description>
+  <highlighted_element>a</highlighted_element>
+  <language>Python</language>
+  <offset>8</offset>
+  <length>1</length>
+</problem>
+</problems>
