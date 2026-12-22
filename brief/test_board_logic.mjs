@@ -30,7 +30,7 @@ assert.equal(toTake(["C"], five, "2026-06-01"), null);
 
 // where the draft is
 assert.deepEqual([0, 5, 6, 9, 10].map(stage), [0, 0, 1, 1, 2]);
-assert.deepEqual([phase(0, 0), phase(6, 0), phase(6, 2), phase(10, 3)], ["before", "six", "picking", "ten"]);
+assert.deepEqual([phase(0, 0, 0), phase(6, 0, 1), phase(6, 2, 4), phase(6, 3, 6), phase(10, 3, 6)], ["before", "six", "picking", "second", "ten"]);
 
 // a shown chance is read from the curve, from (0, 0) to a flat end
 assert.ok(Math.abs(chance([[.2, .4]], .1) - .2) < 1e-12);

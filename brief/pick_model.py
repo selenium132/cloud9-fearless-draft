@@ -22,7 +22,7 @@ import next_pick as np
 
 WEIGHTS = Path(__file__).resolve().parent / "pick_weights.json"
 STAGES = ("before", "six", "ten")
-PHASES = ("before", "six", "picking", "ten")
+PHASES = ("before", "six", "picking", "second", "ten")
 SERIES_SIGNALS = ("our_bans", "their_bans")  # change inside a series, so the page adds them itself
 PARTS = {
     "what the role plays, by date": ("role_share",),
@@ -39,9 +39,12 @@ def stage(bans):
     return "before" if bans < 6 else "six" if bans < 10 else "ten"
 
 
-def phase(bans, their_picks):
-    """Which curve the shown percentage is read from: like stage(), with "picking" once they have a pick in."""
-    return "picking" if stage(bans) == "six" and their_picks else stage(bans)
+def phase(bans, their_picks, all_picks):
+    """Which curve the shown percentage is read from: like stage(), with six to nine bans split into
+    "six" (they have no pick yet), "picking", and "second" (six picks are in: the second round of bans)."""
+    if stage(bans) != "six":
+        return stage(bans)
+    return "second" if all_picks >= 6 or bans > 6 else "picking" if their_picks else "six"
 
 
 def draft_order(con):
@@ -81,6 +84,9 @@ class Past:
     def __init__(self, data, before):
         self.data, self.before = data, before
         self.games = [(g, (before - np.day(g[3])).days) for g in data.games if np.day(g[3]) < before]
+        # Only champions somebody has picked or banned by now: a later release must not show up early.
+        seen = {c for g, _ in self.games for team in g[4:] for _, _, c in data.picks[g[1], team]}
+        self.champions = sorted(seen | {c for g, _ in self.games for c in data.bans(g[1])})
         self.role = np.roles_before(data.games, data.picks, before)
         self.shut = {g[1]: data.gone[g[1]] | set(data.bans(g[1])) for g, _ in self.games}
         self.own = collections.defaultdict(list)
@@ -110,12 +116,12 @@ class Past:
             total += w
             for c in self.shut[g[1]]:
                 shut[c] += w
-        return {c: total - shut[c] for c in self.data.champions}
+        return {c: total - shut[c] for c in self.champions}
 
     def rate(self, half):
         """[role][champion]: picks per open chance (two teams per game), pulled a little towards 1%."""
         picked, chance = self.count(half), self.chances(half)
-        return [{c: (picked[r][c] + .03) / (2 * chance[c] + 3) for c in self.data.champions} for r in range(5)]
+        return [{c: (picked[r][c] + .03) / (2 * chance[c] + 3) for c in self.champions} for r in range(5)]
 
     def league(self, us, them):
         """The same rate in games among these two teams and whoever they met in the last 120 days."""
@@ -125,7 +131,7 @@ class Past:
                 near |= set(g[4:])
         games = [(g, age) for g, age in self.games if set(g[4:]) <= near]
         picked, chance = self.count(20, games), self.chances(20, games)
-        return [{c: (picked[r][c] + 10 * self.open[20][r][c]) / (2 * chance[c] + 10) for c in self.data.champions}
+        return [{c: (picked[r][c] + 10 * self.open[20][r][c]) / (2 * chance[c] + 10) for c in self.champions}
                 for r in range(5)]
 
     def ban_rate(self, team):
@@ -139,7 +145,7 @@ class Past:
                     chance[c] += w
                 for c in self.data.bans(g[1], team):
                     banned[c] += w
-        return {c: banned[c] / (total - chance[c] + 1) for c in self.data.champions}
+        return {c: banned[c] / (total - chance[c] + 1) for c in self.champions}
 
     def player(self, pid, base):
         """champion -> (picks per open chance against the role's, recent games, all games), as logs."""
@@ -152,7 +158,7 @@ class Past:
             for c in self.shut[game]:
                 shut[c] += w
         return {c: (math.log((recent[c] + 10 * base[c]) / (total - shut[c] + 10) / base[c]),
-                    math.log(1 + recent[c]), math.log(1 + ever[c])) for c in self.data.champions}
+                    math.log(1 + recent[c]), math.log(1 + ever[c])) for c in self.champions}
 
     def signals(self, five, us, them):
         """(roles, [player][champion] -> signals that stay fixed during a series, in SIGNALS order)."""
@@ -163,7 +169,7 @@ class Past:
             r = seat[pid]
             base, own = self.open[20][r], self.player(pid, self.open[20][r])
             out.append({c: (math.log(self.share[r].get(c, 0) + .003), math.log(self.open[5][r][c]), math.log(base[c]),
-                            math.log(league[r][c] / base[c]), *own[c], they[c], we[c]) for c in self.data.champions})
+                            math.log(league[r][c] / base[c]), *own[c], they[c], we[c]) for c in self.champions})
         return [seat[pid] for pid, *_ in five], out
 
 
@@ -211,6 +217,12 @@ def load(what):
     return json.loads(WEIGHTS.read_text(encoding="utf-8"))[what]
 
 
+def finished_before(data, series_ids, cut):
+    """The series among these whose last game was played on a day before the series "cut" begins."""
+    day = np.day(data.series[cut][0][3])
+    return [sid for sid in series_ids if max(np.day(g[3]) for g in data.series[sid]) < day]
+
+
 def examples(data, series_ids):
     """Fitting rows: (series position, stage, signals per open champion, index of the pick)."""
     order = {sid: i for i, sid in enumerate(data.series)}
@@ -233,9 +245,9 @@ def examples(data, series_ids):
                     cache[key] = past.signals(five, us, them)[1]
                 for name, known in (("before", 0), ("six", 6), ("ten", 16)):
                     closed = data.gone[g[1]] | {c for _, _, c in draft[:known]}
-                    names = [c for c in data.champions if c not in closed]
+                    names = [c for c in past.champions if c not in closed]
                     for (_, _, champ), signal in zip(five, cache[key]):
-                        if champ not in closed:
+                        if champ in names:
                             out.append((order[sid], name, [(*signal[c], min(banned[us][c], 2), min(banned[them][c], 2))
                                                            for c in names], names.index(champ)))
             for team in g[4:]:
@@ -295,7 +307,7 @@ def main(db, action):
     data = replay.read(db)
     order = list(data.series)
     last = int(len(order) * .7)
-    weights = fit_stages(examples(data, order[100:last]))
+    weights = fit_stages(examples(data, finished_before(data, order[100:last], order[last])))
     curves = calibrate.curves(replay.rounds(db, {"board": SIGNALS})["board"])
     WEIGHTS.write_text(json.dumps({"fitted_on": f"series 101-{last} of {len(order)}, in date order",
                                    "weights": weights, "curves": curves}, indent=1) + "\n", encoding="utf-8")

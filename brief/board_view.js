@@ -2,7 +2,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pct = s => Math.round(s * 100) + "%";
 // The model orders the champions; the percentages shown are read from the curve of the current phase.
-const now = () => phase(bans().length, picksNow("t").length);
+const now = () => phase(bans().length, picksNow("t").length, picksNow("t").length + picksNow("u").length);
+// The replay checked the official order only: three bans a side, six picks, two bans a side, four picks.
+function checked() {
+  const b = side => bans().filter(x => x.t === side).length, picks = picksNow("t").length + picksNow("u").length, n = bans().length;
+  if (n === 0) return picks === 0;
+  if (n < 6 || b("t") > 5 || b("u") > 5) return false;
+  if (n === 6) return b("t") === 3 && picks <= 6;
+  return n < MAX_BANS ? picks === 6 : picks >= 6;
+}
 const one = s => chance(DATA.curves[now()].player, s), five = s => chance(DATA.curves[now()].team, s);
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 const niceDate = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -18,7 +26,9 @@ function record(series, games) {
 const played = () => m.record.length;
 const lastGame = () => played() || 5;
 // In a series that has been played, the picks of the game being prepared stay hidden.
-const gone = () => states[at].gone.filter(x => x.g < game || (x.g === game && (x.live || !played())));
+// Entering a pick for a played game starts a "what if": from there on that game counts only what was entered.
+const whatIf = g => played() && states[at].gone.some(x => x.g === g && x.live);
+const gone = () => states[at].gone.filter(x => (x.g < game && (x.live || !whatIf(x.g))) || (x.g === game && (x.live || !played())));
 const bans = () => states[at].bans[game] || (states[at].bans[game] = []);  // [{ c, t: "t" theirs or "u" ours }]
 const closed = () => new Set([...gone().map(x => x.c), ...bans().map(x => x.c)]);
 const picksNow = side => states[at].gone.filter(x => x.g === game && x.t === side && (x.live || !played())).map(x => x.c);
@@ -27,7 +37,7 @@ const picksNow = side => states[at].gone.filter(x => x.g === game && x.t === sid
 function bansBefore(x, state, n, side) {
   const out = {};
   for (let g = 1; g < n; g++) {
-    const list = x.record.length ? x.record[g - 1][side === "t" ? "themBans" : "usBans"] : (state.bans[g] || []).filter(b => b.t === side).map(b => b.c);
+    const list = x.record.length && !state.gone?.some(e => e.g === g && e.live) ? x.record[g - 1][side === "t" ? "themBans" : "usBans"] : (state.bans[g] || []).filter(b => b.t === side).map(b => b.c);
     for (const c of list) out[c] = (out[c] || 0) + 1;
   }
   return out;
@@ -88,19 +98,24 @@ ${banNext() ? `<button class="x" type="button" data-ban="${esc(e.c)}">Ban ${esc(
   drawTrack(top.length);
 }
 
-const WHEN = { before: "before any ban", six: "with the first six bans in", picking: "once they have started picking", ten: "with all ten bans in" };
+const WHEN = { before: "before any ban", six: "with the first six bans in", picking: "once they have started picking", second: "in the second round of bans", ten: "with all ten bans in" };
 
-// This board against a list that knows only what each role is playing, at this point of the draft.
+// This board against two lists that do not know the opponent, at this point of the draft.
 function drawTrack(any) {
   if (!any) { $("track").innerHTML = ""; return; }
-  const t = DATA.track[now()], all = t.all, clear = all.gap[0] > 0;
+  if (!checked()) { $("track").innerHTML = "<p>The record of this board was not measured at this point of the draft. It is shown before any ban and from the sixth ban on.</p>"; return; }
+  const t = DATA.track[now()], all = t.all;
   const bar = (label, v, cls) => `<div class="bar"><span>${label}</span><i class="${cls}" style="width:${v * 100 * 1.6}%"></i><b>${pct(v)}</b></div>`;
-  const real = played() && shown ? new Set(m.record[game - 1].them) : null;
-  const plain = roleOnly(m.share, closed(), 3);
+  const clear = gap => gap[0] > 0;
+  const verdict = clear(all.gapOpen) && clear(all.gap) ? "The board is ahead of both lists."
+    : clear(all.gap) ? "The board is ahead of role popularity. Its lead over the open rate is within chance."
+    : clear(all.gapOpen) ? "The board is ahead of the open rate. Its lead over role popularity is within chance."
+    : "The differences are within chance here.";
+  const list = rates => plainList(rates, m.them, closed(), picksNow("t")).map(esc).join(", ");
   $("track").innerHTML = `<h2>How often the three names were picked, ${WHEN[now()]}</h2>
-${bar("This board", all.board, "a")}${bar("Role popularity only", all.role, "b")}
-<p>${DATA.track.series} later series, ${all.n.toLocaleString("en-US")} names shown. A name banned afterwards counts as a miss. ${clear ? "" : "The difference is within chance here. "}In games 3 to 5: ${pct(t.late.board)} against ${pct(t.late.role)}${t.late.gap[0] > 0 ? "" : ", no clear difference"}.</p>
-<p>Role popularity alone would list ${plain.map(c => esc(c) + (real && real.has(c) ? " (picked)" : "")).join(", ")}.</p>`;
+${bar("This board", all.board, "a")}${bar("Open rate only", all.open, "b")}${bar("Role popularity only", all.role, "b")}
+<p>${verdict} ${DATA.track.series} later series, ${all.n.toLocaleString("en-US")} names shown; a name banned afterwards is a miss. In games 3 to 5: ${pct(t.late.board)}, ${pct(t.late.open)} and ${pct(t.late.role)}.</p>
+<p>The two lists do not know the opponent. Open rate, how often a role picks a champion when it is neither gone nor banned: ${list(m.open)}. Role popularity, share of the role's picks: ${list(m.share)}.</p>`;
 }
 
 function drawWhy(list) {
@@ -121,7 +136,7 @@ function drawFive(shut) {
   $("fiveTitle").textContent = `${m.opponent}'s five players`;
   const done = seated("t");
   $("five").innerHTML = m.them.map((p, i) => {
-    const top = shares(list[i], shut).slice(0, 3), lost = goneGames(p, shut);
+    const top = shares(list[i], shut).slice(0, 3), lost = goneGames(p, new Set(gone().map(x => x.c)));
     return `<tr><th scope="row">${esc(p.name)} <span style="font-weight:400;color:var(--soft)">${ROLES[p.role]}</span></th>
 <td class="g">${lost} of ${p.games} (${p.games ? pct(lost / p.games) : "0%"})<span class="m"> past games on champions now gone</span></td>` + (done.has(i) ? '<td colspan="3">Has picked in this game</td>' : top.map(x =>
       `<td><button type="button" data-why="${esc(x.c)}" style="--w:${pct(one(x.s))}">${esc(x.c)}<b>${pct(one(x.s))}</b></button></td>`).join("")) + "</tr>";
@@ -183,12 +198,15 @@ function planText() {
 }
 
 function enter(c, how, g) {
-  const side = states[at].gone.filter(x => x.g === g && x.t === how);
+  const fresh = !played() || g === game || whatIf(g);
+  const side = states[at].gone.filter(x => x.g === g && x.t === how && (!played() || !fresh || x.live));
   if (!c) return "Choose a champion from the list";
   if (closed().has(c)) return "Already gone or banned";
   const ban = how === "banT" || how === "banU";
   if (ban && bans().length >= MAX_BANS) return "Ten bans are already entered";
-  if (!ban && side.length >= 5 && !(played() && g === game && side.every(x => !x.live))) return `Five picks are already entered for that side in game ${g}`;
+  const mine = bans().filter(x => x.t === (how === "banT" ? "t" : "u")).length;
+  if (ban && mine >= (picksNow("t").length + picksNow("u").length >= 6 ? 5 : 3)) return mine >= 5 ? "Five bans are already entered for that side" : "Three bans a side come before the first six picks";
+  if (!ban && side.length >= 5) return `Five picks are already entered for that side in game ${g}`;
   if (ban) bans().push({ c, t: how === "banT" ? "t" : "u" }); else states[at].gone.push({ c, g, t: how, live: true });
   return "";
 }
@@ -198,7 +216,7 @@ document.addEventListener("click", ev => {
   const d = b.dataset;
   if (d.game) openGame(+d.game);
   else if (d.why) { focus = d.why; draw(); }
-  else if (d.ban) { bans().push({ c: d.ban, t: "u" }); focus = null; draw(); }
+  else if (d.ban) { const problem = enter(d.ban, "banU", game); if (problem) b.textContent = problem; else { focus = null; draw(); } }
   else if (d.unban) { states[at].bans[game] = bans().filter(x => x.c !== d.unban); draw(); }
   else if (d.open) { states[at].gone = states[at].gone.filter(x => x.c !== d.open); focus = null; draw(); }
   else if (b.id === "six") {

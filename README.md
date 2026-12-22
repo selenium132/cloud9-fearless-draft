@@ -12,7 +12,7 @@ Built for the Cloud9 x JetBrains hackathon, category 2 (League of Legends draft 
 
 1. Choose the opponent and the game. The page lists the three champions the opponent is most likely to pick among those still open, and who would pick each.
 2. It names one to take and what to ban or expect. A pick removes the champion for the rest of the series; a ban lasts one game. The one to take is the champion a player on your side has played most, with recent games counting more. The suggestion follows the draft: six bans, six picks, four bans, four picks.
-3. Under the names, two bars compare this board with a list that knows only what each role is playing, at the same point of the draft. For a played series, "Enter the first six real bans" moves the board to the moment before the first pick.
+3. Under the names, three bars compare this board with two lists that do not know the opponent, at the same point of the draft. For a played series, "Enter the first six real bans" moves the board to the moment before the first pick.
 4. Click a champion to see where the number comes from. Type picks and bans as they happen, and copy the plan as text for the draft room. Lower down are five champions the opponent is likely to ban first.
 5. For a series that has been played, press "Show the real picks" and see where the board was wrong.
 
@@ -22,18 +22,19 @@ Old drafts are played back in the order they happened (`brief/replay.py`). At ea
 
 **Of the three names shown, how many did the team then pick?** Newest 219 of 728 series, 1,010 team drafts.
 
-| Point of the draft | Board | Role popularity only | Difference, 95% interval | Games 3-5 only |
-|---|---|---|---|---|
-| Before any ban | 21.4% | 20.1% | +1.3 [-0.1, +2.5] | 18.8% / 19.0% |
-| **First six bans in, before the first pick** | **31.0%** | **24.7%** | **+6.2 [+4.8, +7.6]** | **30.2% / 26.7%**, +3.5 [+1.0, +5.9] |
-| They have started picking, last bans still to come | 23.6% | 21.5% | +2.1 [+1.0, +3.0] | 23.1% / 20.3% |
-| All ten bans in | 19.6% | 18.1% | +1.6 [+0.6, +2.6] | 17.9% / 17.9% |
+| Point of the draft | Board | Role popularity only | Open rate only | Board - role, 95% interval | Board - open rate |
+|---|---|---|---|---|---|
+| Before any ban | 21.3% | 20.1% | 16.0% | +1.2 [-0.2, +2.4] | +5.3 [+3.8, +6.9] |
+| First six bans in, before the first pick | **31.0%** | 24.7% | 29.9% | **+6.3 [+4.8, +7.7]** | +1.1 [-0.1, +2.2] |
+| They have started picking | 23.7% | 21.5% | 22.7% | +2.2 [+1.1, +3.2] | +1.1 [0.0, +2.0] |
+| Second round of bans | 16.4% | 15.8% | 15.6% | +0.6 [-0.3, +1.4] | +0.7 [-0.1, +1.6] |
+| All ten bans in | 19.6% | 18.1% | 18.4% | +1.5 [+0.5, +2.6] | +1.2 [+0.2, +2.2] |
 
-So the board is worth opening once the first six bans are in. Before any ban, and after all ten bans in games 3 to 5, it is no better than knowing what each role plays. After the last bans only two of their picks are left, so every list scores lower.
+Two lists that do not know the opponent stand beside the board. "Role popularity" ranks champions by their share of the role's picks. "Open rate" ranks them by how often the role picks them when they are neither gone nor banned. Popularity is the better of the two before the bans, open rate after them. The board matches or beats the better one at each point, by about one point. That point is what knowing the teams and players adds; over every turn on which the opponent picks it is +1.0 against open rate [+0.3, +1.6].
 
-"Role popularity only" ranks champions by how much each role has been playing them in all teams, recent games counting more. The page shows its three names and its record next to the board's.
+In games 3 to 5 with six bans in: board 30.0%, role popularity 26.7% (+3.2 [+0.8, +5.6]), open rate 29.5% (+0.5 [-1.0, +2.1]). After the last bans only two of their picks are left, so every list scores lower.
 
-For one player's row with six bans in, the pick was among the three names 55.8% of the time (role only 51.2%). On the 24 games of the eight Cloud9 series on the page the board does worse: 37% in the rows, and 15 of the 72 large names were picked (role only 9).
+For one player's row with six bans in, the pick was among the three names 55.9% of the time (role popularity 51.2%, open rate 53.8%). On the 24 games of the eight Cloud9 series on the page it does worse: 37% in the rows, and 15 of the 72 large names were picked (open rate 14, role popularity 9).
 
 **Likely first bans.** Share of a team's first three bans that were in a list of five names (1,012 team-games).
 
@@ -45,13 +46,13 @@ The mixed list is 11.6 points above the team's own record (95% interval 9.5 to 1
 
 **Percentages.** A shown percentage is the chance that they pick the champion in this game, with later bans counted as "not picked".
 
-| Large number shown | Before any ban: picked (cases) | First six bans in | Picking | All ten bans in |
-|---|---|---|---|---|
-| 15-20% | 18% (467) | 18% (33) | 18% (1,375) | 17% (797) |
-| 20-25% | 20% (1,650) | 17% (174) | 21% (1,825) | 17% (804), too high |
-| 25-30% | 25% (871) | 26% (562) | 28% (1,885) | 24% (1,255), too high |
-| 30-35% | none | 32% (1,222) | 32% (749) | none |
-| 35-40% | none | 36% (994) | none | none |
+| Large number shown | Before any ban: picked (cases) | First six bans in | Picking | Second round of bans | All ten bans in |
+|---|---|---|---|---|---|
+| 15-20% | 18% (287) | 18% (40) | 19% (1,217) | 17% (10,333) | 17% (849) |
+| 20-25% | 20% (1,827), too high | 18% (191) | 19% (1,626), too high | none | 17% (802), too high |
+| 25-30% | 25% (875) | 26% (748) | 28% (2,330) | none | 24% (1,173), too high |
+| 30-35% | none | 34% (1,247) | 33% (649) | none | none |
+| 35-40% | none | 35% (756) | none | none | none |
 
 An earlier version of this page showed 30-35% before a ban and called it 34% correct. That left out names that were banned afterwards. Counting every name shown, it was 23%. The check, the model and the page were redone for that reason.
 

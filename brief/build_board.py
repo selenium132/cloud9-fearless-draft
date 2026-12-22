@@ -39,7 +39,7 @@ def side(past, five, us, them):
             last[champ] = (past.before - dt.timedelta(days=age)).isoformat()
         rows.append({"name": name, "role": seat[i], "games": len(games),
                      "own": {c: [round(w, 3), count[c], last[c]] for c, w in weight.most_common()},
-                     "fixed": [[round(fixed[stage][i][c], 3) for c in past.data.champions] for stage in pm.STAGES]})
+                     "fixed": [[round(fixed[stage][i][c], 3) if c in fixed[stage][i] else None for c in past.data.champions] for stage in pm.STAGES]})
     return rows
 
 
@@ -69,8 +69,8 @@ def matchup(data, ban_data, us, them, before, played):
         record.append(entry)
     their_games, their_bans = bans.team_bans(data.games, first, them, before)
     return {"date": before.isoformat() if played else "", "asof": before.isoformat(), "them": theirs, "us": ours,
-            "share": [{c: round(v, 4) for c, v in row.items()} for row in past.share],
-            "open": [{c: round(v, 3) for c, v in row.items() if v >= .0005} for row in past.open[20]],
+            "share": [{c: round(v, 5) for c, v in row.items()} for row in past.share],
+            "open": [{c: round(v, 5) for c, v in row.items()} for row in past.open[20]],
             "theirBans": {"games": their_games, "bans": dict(sorted(their_bans.items()))},
             "banShare": {c: round(v, 6) for c, v in sorted(bans.all_bans(ban_rows, before, bans.BAN_HALF_LIFE).items())},
             "record": record}
@@ -105,8 +105,8 @@ def track():
     saved = json.loads(replay.RESULT.read_text(encoding="utf-8"))
     out = {"series": saved["series"], "row": saved["hits"]["all games/six"]["board_player"]}
     for phase in pm.PHASES:
-        out[phase] = {key: {"n": r["shown"], "board": round(r["board"], 4), "role": round(r["role"], 4),
-                            "gap": [round(x, 4) for x in r["over_role"]]}
+        out[phase] = {key: {"n": r["shown"], "board": round(r["board"], 4), "role": round(r["role"], 4), "open": round(r["open"], 4),
+                            "gap": [round(x, 4) for x in r["over_role"]], "gapOpen": [round(x, 4) for x in r["over_open"]]}
                       for key, r in (("all", saved["hits"][f"all games/{phase}"]), ("late", saved["hits"][f"games 3-5/{phase}"]))}
     return out
 

@@ -8,9 +8,10 @@ games of this series, the announced five, and the bans and picks made so far in 
 worked out from earlier dates too (next_pick.roles_before, line_up).
 Counting rule: every name that was shown counts. If a shown champion is banned a minute later, or our side
 takes it, that is a miss. Nothing is dropped afterwards.
-Three boards are compared on the same drafts:
+Four boards are compared on the same drafts:
   board     pick_model.py with the weights in pick_weights.json (fitted on older series)
   role      champions ordered by how much their role has been playing them lately, without the opponent
+  open      champions by how often their role picks them when they are open; no opponent either
   earlier   the formula this page used before: own recent games + 20 x role share
 """
 from __future__ import annotations
@@ -29,20 +30,20 @@ import pick_model as pm
 
 RESULT = Path(__file__).resolve().parent / "replay_result.json"
 MOMENTS = {"before": "before any ban", "six": "first six bans in", "ten": "all ten bans in",
-           "picking": "picking, before the last bans", "turn": "each time they are about to pick"}
+           "picking": "picking, before the last bans", "second": "second round of bans", "turn": "each time they are about to pick"}
 KNOWN = {"before": 0, "six": 6, "ten": 16}
 Shown = collections.namedtuple("Shown", "series game moment phase names picked players")
 
 
 def simple_scores(past, five, own_weight):
-    """The two boards to compare with, as logs so that pick_model.shares can read them."""
+    """The role board and the earlier formula, as logs so that pick_model.shares can read them."""
     seat, out = np.line_up(five, past.role), []
     for pid, *_ in five:
         own = collections.Counter()
         for _, age, champ in past.own[pid]:
             own[champ] += own_weight * .5 ** (age / 45)
         share = past.share[seat[pid]]
-        out.append({c: math.log(own[c] + 20 * share.get(c, 0) + 1e-12) for c in past.data.champions})
+        out.append({c: math.log(own[c] + 20 * share.get(c, 0) + 1e-12) for c in past.champions})
     return out
 
 
@@ -50,6 +51,9 @@ def methods(past, five, us, them, weights):
     """name -> stage -> scores of the five players, before the bans of this series are added."""
     signals = past.signals(five, us, them)[1]
     out = {name: {s: pm.fixed_scores(signals, w[s]) for s in pm.STAGES} for name, w in weights.items()}
+    seat = np.line_up(five, past.role)
+    opened = [{c: math.log(v) for c, v in past.open[20][seat[pid]].items()} for pid, *_ in five]
+    out["open"] = {s: opened for s in pm.STAGES}
     for name, own_weight in (("role", 0), ("earlier", 1)):
         scores = simple_scores(past, five, own_weight)
         out[name] = {s: scores for s in pm.STAGES}
@@ -89,6 +93,7 @@ def run(data, series_ids, weights, moments=(*KNOWN, "turn")):
                     cache[key] = methods(past, five, us, them, weights)
                 points = [(m, KNOWN[m]) for m in moments if m in KNOWN]
                 if "turn" in moments:
+                    points += [("second", i) for i in range(12, 16)]
                     points += [("turn", i) for i, (action, team, _) in enumerate(draft) if action == "pick" and team == them]
                 for name, by_stage in cache[key].items():
                     ready = {}
@@ -103,7 +108,7 @@ def run(data, series_ids, weights, moments=(*KNOWN, "turn")):
                         theirs = [c for a, team, c in draft[:known] if a == "pick" and team == them]
                         real = {c for _, _, c in five} - set(theirs)
                         names, players = look(five, ready[stage], closed, theirs, real)
-                        phase = pm.phase(sum(a == "ban" for a, _, _ in draft[:known]), theirs)
+                        phase = pm.phase(sum(a == "ban" for a, _, _ in draft[:known]), theirs, sum(a == "pick" for a, _, _ in draft[:known]))
                         out[name].append(Shown(sid, number, moment, phase, names, real, players))
             for team in g[4:]:
                 banned[team].update(data.bans(game, team))
@@ -129,7 +134,7 @@ def compare(rows, moment, games=(1, 5)):
         out[name] = sum(map(hits, v)) / max(1, sum(len(r.names) for r in v))
         line = [any(hit for _, hit in p) for r in v for p in r.players]
         out[name + "_player"] = sum(line) / max(1, len(line))
-    for other in ("role", "earlier"):
+    for other in ("role", "open", "earlier"):
         pairs = [(a.series, hits(a), len(a.names), hits(b), len(b.names)) for a, b in zip(keep["board"], keep[other])]
         out["over_" + other] = np.interval(pairs, lambda r: r[1:3], lambda r: r[3:5])
     return out
@@ -139,16 +144,16 @@ def report(rows):
     result = {}
     for title, games in (("all games", (1, 5)), ("games 1-2", (1, 2)), ("games 3-5", (3, 5))):
         print(f"\n{title}: of all names shown (three per look), how many the team then picked")
-        print(f"  {'':34}{'names':>6} {'board':>7} {'role':>7} {'earlier':>8}   board - role [95%]")
+        print(f"  {'':34}{'names':>6} {'board':>7} {'role':>7} {'open':>7} {'earlier':>8}   board - role [95%]      board - open [95%]")
         for moment, words in MOMENTS.items():
             r = result[f"{title}/{moment}"] = compare(rows, moment, games)
-            lo, hi = r["over_role"]
-            print(f"  {words:34}{r['shown']:6} {r['board']:7.1%} {r['role']:7.1%} {r['earlier']:8.1%}   "
-                  f"{r['board'] - r['role']:+.1%} [{lo:+.1%}, {hi:+.1%}]")
+            (lo, hi), (low, high) = r["over_role"], r["over_open"]
+            print(f"  {words:34}{r['shown']:6} {r['board']:7.1%} {r['role']:7.1%} {r['open']:7.1%} {r['earlier']:8.1%}   "
+                  f"{r['board'] - r['role']:+.1%} [{lo:+.1%}, {hi:+.1%}]   {r['board'] - r['open']:+.1%} [{low:+.1%}, {high:+.1%}]")
         print("  a player's pick was among the three names in his row")
         for moment in KNOWN:
             r = result[f"{title}/{moment}"]
-            print(f"  {MOMENTS[moment]:40} {r['board_player']:7.1%} {r['role_player']:7.1%} {r['earlier_player']:8.1%}")
+            print(f"  {MOMENTS[moment]:40} {r['board_player']:7.1%} {r['role_player']:7.1%} {r['open_player']:7.1%} {r['earlier_player']:8.1%}")
     return result
 
 
@@ -157,7 +162,7 @@ def one_round(job):
     path, lo, hi, variants, moments = job
     data = read(path)
     order = list(data.series)
-    rows = pm.examples(data, order[100:lo])
+    rows = pm.examples(data, pm.finished_before(data, order[100:lo], order[lo]))
     weights = {name: pm.fit_stages(rows, use) for name, use in variants.items()}
     return dict(run(data, set(order[lo:hi]), weights, moments)[0])
 

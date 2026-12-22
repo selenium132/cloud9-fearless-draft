@@ -3,13 +3,15 @@ export const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 
 // The draft has one set of weights per stage and one curve per phase: pick_model.stage() and phase() in Python.
 export const stage = bans => bans < 6 ? 0 : bans < 10 ? 1 : 2;
-export const phase = (bans, theirPicks) => stage(bans) === 1 ? (theirPicks ? "picking" : "six") : stage(bans) ? "ten" : "before";
+export const phase = (bans, theirPicks, allPicks) => stage(bans) !== 1 ? (stage(bans) ? "ten" : "before")
+  : allPicks >= 6 || bans > 6 ? "second" : theirPicks ? "picking" : "six";
 
 // Five players' scores for every champion: the part fixed before the series, plus the bans of its earlier games.
 // series = [weight of our side's bans, weight of theirs]; ourBans and theirBans: champion -> games it was banned in.
 export function scores(five, champions, at, series, ourBans = {}, theirBans = {}) {
   const extra = champions.map(c => series[0] * Math.min(ourBans[c] || 0, 2) + series[1] * Math.min(theirBans[c] || 0, 2));
-  return five.map(p => new Map(champions.map((c, i) => [c, p.fixed[at][i] + extra[i]])));
+  return five.map(p => new Map(champions.map((c, i) => [c, p.fixed[at][i] === null ? null : p.fixed[at][i] + extra[i]])
+    .filter(x => x[1] !== null)));  // null: nobody had picked or banned it yet
 }
 
 // One player's open champions with a share that sums to 1, likeliest first.
@@ -37,14 +39,11 @@ export function board(five, closed, seated = new Set()) {
   return [...sum.values()].sort((a, b) => b.s - a.s || (a.c < b.c ? -1 : 1));
 }
 
-// The list to compare with: champions by how much each role has been playing them lately, no opponent.
-export function roleOnly(share, closed, k = 3) {
-  const sum = new Map();
-  for (const row of share) {
-    const left = Object.entries(row).filter(([c]) => !closed.has(c)), total = left.reduce((n, [, v]) => n + v, 0);
-    for (const [c, v] of left) sum.set(c, (sum.get(c) || 0) + v / total);
-  }
-  return [...sum].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, k).map(x => x[0]);
+// The two lists to compare with. rates: role -> champion -> how much the role plays it, or picks it when open.
+// Players who have picked are left out the same way as on the board.
+export function plainList(rates, five, closed, theirPicks, k = 3) {
+  const score = five.map(p => new Map(Object.entries(rates[p.role]).map(([c, v]) => [c, Math.log(v + 1e-12)])));
+  return board(score, closed, seats(score, theirPicks)).slice(0, k).map(x => x.c);
 }
 
 // The chance shown on the page: calibrate.apply() in Python. Points are [raw, rate] from older series.

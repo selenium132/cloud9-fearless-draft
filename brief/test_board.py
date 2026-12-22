@@ -53,8 +53,10 @@ def test_later_games_do_not_change_what_was_shown():
     con.execute("UPDATE roster SET character='Opal' || substr(character, -1) WHERE game_id IN "
                 "(SELECT game_id FROM games WHERE substr(started_at, 1, 10) >= ?)", (day,))
     con.execute("DELETE FROM games WHERE substr(started_at, 1, 10) > ?", (day,))
+    con.execute("UPDATE draft SET character='Later release ' || seq WHERE game_id IN "
+                "(SELECT game_id FROM games WHERE substr(started_at, 1, 10) >= ?)", (day,))
     changed = pm.Data(con)
-    changed.champions = data.champions
+    assert any(c.startswith("Later release") for c in changed.champions)
     again = [r.names for r in replay.run(changed, {sid}, weights, ("before",))[0]["board"] if r.game == 1]
     assert len(shown) == 2 and shown == again
     past = pm.Past(data, np.day(first[3]))
@@ -109,18 +111,24 @@ def test_js_matches_python():
         assert all(abs(a - b) < 2e-3 for (_, a), (_, b) in zip(got, want.names))  # the page keeps three decimals
 
 
-def test_js_role_list_matches_python():
+def test_js_plain_lists_match_the_replay():
+    """The two lists without the opponent, before the bans and after ten bans with three picks in."""
     con = made_up()
-    m = bb.collect(con, "T1", last=1)["matchups"][0]
-    closed = set(m["record"][0]["us"] + m["record"][0]["them"])
-    total = {}
-    for row in m["share"]:
-        left = {c: v for c, v in row.items() if c not in closed}
-        for c, v in left.items():
-            total[c] = total.get(c, 0) + v / sum(left.values())
-    got = run_js("const {roleOnly} = await import('./board_logic.js');console.log(JSON.stringify(roleOnly(q.share, new Set(q.closed))));",
-                 {"share": m["share"], "closed": sorted(closed)})
-    assert got == np.top_open(total, closed)
+    page, data = bb.collect(con, "T1", last=1), pm.Data(con)
+    m = page["matchups"][0]
+    played = max((p for p in data.series.values() if "T1" in p[0][4:]), key=lambda p: p[0][3])
+    them, two = next(t for t in played[0][4:] if t != "T1"), played[1]
+    rows, _ = replay.run(data, {played[0][0]}, {}, ("before", "ten"))
+    mine = [i for i, team in enumerate(two[4:]) if team == them][0]
+    for moment, known in (("before", 0), ("ten", 16)):
+        draft = data.draft[two[1]][:known]
+        for name, key in (("role", "share"), ("open", "open")):
+            want = [r for r in rows[name] if r.game == 2 and r.moment == moment][mine]
+            got = run_js("const {plainList} = await import('./board_logic.js');"
+                         "console.log(JSON.stringify(plainList(q.rates, q.them, new Set(q.closed), q.theirs)));",
+                         {"rates": m[key], "them": m["them"], "closed": sorted(data.gone[two[1]] | {c for _, _, c in draft}),
+                          "theirs": [c for a, t, c in draft if a == "pick" and t == them]})
+            assert got == [c for c, _ in want.names], (moment, name)
 
 
 def test_tables_rise_and_read_between_points():
@@ -142,18 +150,19 @@ def test_js_percentages_and_ban_list_match_python():
     page = bb.collect(made_up(), "T1", last=3, upcoming="T2")
     m = page["matchups"][1]
     closed = set(m["record"][0]["us"] + m["record"][0]["them"])
+    points = [(0, 0, 0), (5, 0, 0), (6, 0, 0), (6, 0, 1), (6, 1, 2), (6, 3, 6), (9, 3, 6), (10, 3, 6)]
     values = [0, 1e-6, .004, .05, .11, .2, .33, .47, .8, 2]
     got = run_js("""const {chance, firstBans, phase} = await import('./board_logic.js');
         const read = Object.entries(q.curves).map(([k, v]) => [k, v.team, v.player]);
         console.log(JSON.stringify({read: read.map(([k, a, b]) => [k, q.values.map(x => chance(a, x)), q.values.map(x => chance(b, x))]),
-          phases: [[0, 0], [5, 0], [6, 0], [6, 1], [9, 3], [10, 3]].map(x => phase(...x)),
+          phases: q.points.map(x => phase(...x)),
           bans: firstBans(q.m.theirBans, q.m.banShare, q.prior, new Set(q.closed))}));""",
-                 {"m": m, "curves": page["curves"], "values": values, "prior": page["banPrior"], "closed": sorted(closed)})
+                 {"m": m, "curves": page["curves"], "values": values, "prior": page["banPrior"], "closed": sorted(closed), "points": points})
     assert [k for k, *_ in got["read"]] == list(pm.PHASES)
     for name, team, player in got["read"]:
         for kind, line in (("team", team), ("player", player)):
             assert all(abs(a - calibrate.apply(page["curves"][name][kind], v)) < 1e-12 for a, v in zip(line, values))
-    assert got["phases"] == [pm.phase(b, p) for b, p in ((0, 0), (5, 0), (6, 0), (6, 1), (9, 3), (10, 3))]
+    assert got["phases"] == [pm.phase(*x) for x in points] == ["before", "before", "six", "six", "picking", "second", "second", "ten"]
     scores = bans.mix(m["theirBans"]["bans"], m["banShare"], bans.BAN_PRIOR)
     assert [x["c"] for x in got["bans"]] == bans.top(scores, closed)
     assert all(abs(x["s"] - scores[x["c"]]) < 1e-12 for x in got["bans"]) and not closed & {x["c"] for x in got["bans"]}
