@@ -241,7 +241,7 @@ function drawEnter() {
   const n = (side, a) => thisGame().filter(x => x.t === side && x.a === a).length;
   const six = played() && bans().length < 6 ? ' <button type="button" id="six">Load the first six real bans</button>' : "";
   $("count").innerHTML = `<b>Game ${game} so far:</b> bans ${n("u", "ban")} ours, ${n("t", "ban")} theirs. Picks ${n("u", "pick")} ours, ${n("t", "pick")} theirs.${six}`;
-  $("log").innerHTML = thisGame().reverse().map(x => `<button type="button" class="${x.a} ${x.t}" ${x.a === "ban" ? "data-unban" : "data-open"}="${esc(x.c)}" aria-label="Undo: ${x.t === "t" ? "they" : "we"} ${x.a === "ban" ? "banned" : "picked"} ${esc(x.c)}">${esc(x.c)} ×</button>`).join("");
+  $("log").innerHTML = thisGame().reverse().map(x => `<button type="button" class="${x.a === "ban" ? "ban" : "in"} ${x.t}" ${x.a === "ban" ? "data-unban" : "data-open"}="${esc(x.c)}" aria-label="Undo: ${x.t === "t" ? "they" : "we"} ${x.a === "ban" ? "banned" : "picked"} ${esc(x.c)}">${esc(x.c)} ×</button>`).join("");
 }
 
 const narrow = matchMedia("(max-width:820px)");

@@ -46,6 +46,8 @@ assert.ok(official([...bansIn, ...pickOrder("uttuut"), ...[..."tutu"].map(t => [
 assert.ok(!official([["pick", "t"], ...bansIn]));
 assert.ok(!official([..."uuuu"].map(t => ["ban", t])));
 assert.ok(!official([...bansIn, ...pickOrder("ttt")]));
+assert.ok(!official([...bansIn, ...pickOrder("ttu")]));  // the first side has one pick, not two
+assert.ok(!official([...bansIn, ...pickOrder("uttuut"), ["ban", "u"]]));  // the other side bans first in round two
 assert.ok(!official([...bansIn, ...pickOrder("ut"), ["ban", "t"]]));
 
 // taking a champion closes it for the next game, banning it does not

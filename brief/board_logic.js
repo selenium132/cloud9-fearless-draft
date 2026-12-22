@@ -56,15 +56,15 @@ export function chance(points, value) {
   return y0;
 }
 
-// Has the draft been entered in the official order? log = [[action, side]] as entered. Three bans a side, picks
-// A BB AA B, two bans a side, picks B AA B: the replay knows no other order. Order inside a round of bans is free.
+// Has the draft been entered in the official order? log = [[action, side]] as entered. Three bans a side come
+// first, in any order, because the board only uses which six they are. After them every step must be the real one:
+// picks A BB AA B, bans B A B A, picks B AA B.
+const AFTER_SIX = [..."ABBAABBABABAAB"].map((side, i) => [i > 5 && i < 10 ? "ban" : "pick", side]);
 export function official(log) {
-  const kinds = [...Array(6).fill("ban"), ...Array(6).fill("pick"), ...Array(4).fill("ban"), ...Array(4).fill("pick")];
-  if (log.length > 20 || log.some(([a], i) => a !== kinds[i])) return false;
-  const count = (action, side, from, to) => log.slice(from, to).filter(([a, t]) => a === action && t === side).length;
-  if (["t", "u"].some(t => count("ban", t, 0, 6) > 3 || count("ban", t, 12, 16) > 2)) return false;
-  const picks = "ABBAABBAAB".slice(0, log.filter(([a]) => a === "pick").length);
-  return ["t", "u"].some(a => count("pick", a, 0, 20) === [...picks].filter(x => x === "A").length);
+  const first = log.slice(0, 6), rest = log.slice(6);
+  if (first.some(([a]) => a !== "ban") || ["t", "u"].some(t => first.filter(x => x[1] === t).length > 3)) return false;
+  return rest.length <= AFTER_SIX.length
+    && ["t", "u"].some(a => rest.every(([action, side], i) => action === AFTER_SIX[i][0] && (side === a) === (AFTER_SIX[i][1] === "A")));
 }
 
 // Champions a team is likely to ban first: bans.mix() in Python. record = {games, bans: champion -> games},
