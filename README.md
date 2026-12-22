@@ -6,7 +6,7 @@ In a Fearless series, a champion picked once cannot be picked again by either te
 
 Built for the Cloud9 x JetBrains hackathon, category 2 (League of Legends draft preparation).
 
-![The board before game 3 against LYON: three likely picks with a suggestion for each, and the reasons beside them](brief/demo/board_shot.png)
+![The board before game 3 against LYON with the first six bans in: three likely picks with a suggestion for each, and the reasons beside them](brief/demo/board_shot.png)
 
 ## How a coach uses it
 
@@ -84,7 +84,7 @@ In PyCharm the replay is in the run configurations: "Replay drafts in order (mad
 
 - `brief/coach_brief.py`: a printed summary of one opponent's bans and picks. [Example with made-up teams](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/brief_madeup.html).
 - `web/`: the first version, a pool counter and series planner.
-- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used. The board was inspected, fixed, tested and debugged in PyCharm ([session record](inspection_results/2026-12-22_ide/SUMMARY.md)).
+- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used. The board was inspected, fixed, tested and debugged in PyCharm ([session record](inspection_results/2026-12-22_ide/SUMMARY.md)), and the replay and the eleven board tests were run there ([record](inspection_results/2026-12-22_replay/SUMMARY.md)).
 
 ## Data and license
 

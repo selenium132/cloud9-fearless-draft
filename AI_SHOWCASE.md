@@ -6,12 +6,12 @@ Project: What's Left, a Fearless draft board (category 2). Pen name author.
 
 | Tool | Used? | For what |
 |---|---|---|
-| PyCharm 2026.3.2, in its window | Yes, on 12/22 | Inspect Code on the whole project, fixes to the board's Python, a new test file, the pytest and Node.js runners, one debugger session. |
+| PyCharm 2026.3.2, in its window | Yes, on 12/22 | Inspect Code on the whole project, fixes to the board's Python, a new test file, the pytest and Node.js runners, one debugger session, and later the draft replay. |
 | PyCharm, command line | Yes, on 12/13 and 12/17 | Code inspection of the earlier parts (`web/`, `brief/coach_brief*.py`, `make_demo_data.py`, `extract_draft.py`). |
 | Junie, JetBrains Air, WebStorm | No | Not used on any part. |
 | General AI coding assistant | Yes | Wrote most of the code and text under the author's direction, and drove the PyCharm window on 12/22. |
 
-The board was written on 12/22 with the general assistant. PyCharm was used on it afterwards, to check, fix and test it. Later the same day the list of likely first bans (`brief/bans.py`), the tables behind the shown percentages (`brief/calibrate.py`) and their tests were added with the general assistant outside the IDE, and so was the later comparison of one table with two; the session below does not cover them. The one-table comparison and `next_pick.py`'s old formula were later replaced by `pick_model.py` and `replay.py`, also written with the general assistant.
+The board was written on 12/22 with the general assistant. PyCharm was used on it afterwards, to check, fix and test it. Later the same day the list of likely first bans (`brief/bans.py`), the tables behind the shown percentages (`brief/calibrate.py`) and their tests were added with the general assistant outside the IDE, and so was the later comparison of one table with two; the session below does not cover them. The one-table comparison and `next_pick.py`'s old formula were later replaced by `pick_model.py` and `replay.py`, also written with the general assistant outside the IDE. The replay and the eleven board tests were then run from PyCharm ([record](inspection_results/2026-12-22_replay/SUMMARY.md)).
 
 The 12/22 session ran on a Linux display without a person at the screen: the AI agent worked the IDE with mouse and keyboard. The IDE started a Pro trial by itself, without a login.
 
