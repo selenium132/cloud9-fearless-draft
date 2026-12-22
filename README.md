@@ -50,6 +50,7 @@ The result is one HTML file that works without a network. Python 3.9 or later, n
 
     cd brief
     python3 test_board.py                     # locks, no look-ahead, JavaScript equal to Python
+    node test_board_logic.mjs                 # the page's functions on their own
     python3 next_pick.py draft.sqlite         # first table
     python3 board_check.py draft.sqlite       # both tables
 
@@ -57,7 +58,7 @@ The result is one HTML file that works without a network. Python 3.9 or later, n
 
 - `brief/coach_brief.py`: a printed summary of one opponent's bans and picks. [Example with made-up teams](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/brief_madeup.html).
 - `web/`: the first version, a pool counter and series planner.
-- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used.
+- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used. The board was inspected, fixed, tested and debugged in PyCharm ([session record](inspection_results/2026-12-22_ide/SUMMARY.md)).
 
 ## Data and license
 

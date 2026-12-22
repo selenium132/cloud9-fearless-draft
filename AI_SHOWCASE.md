@@ -6,11 +6,31 @@ Project: What's Left, a Fearless draft board (category 2). Pen name author.
 
 | Tool | Used? | For what |
 |---|---|---|
-| PyCharm 2026.3.1 | Yes, from the command line only | Code inspection of `web/` (12/13) and `brief/coach_brief*.py`, `make_demo_data.py`, `extract_draft.py` (12/17). The findings led to code changes, listed below. |
-| PyCharm window, Junie, JetBrains Air, WebStorm | No | Not used on any part so far. |
-| General AI coding assistant | Yes | Wrote most of the code and text under the author's direction. |
+| PyCharm 2026.3.2, in its window | Yes, on 12/22 | Inspect Code on the whole project, fixes to the board's Python, a new test file, the pytest and Node.js runners, one debugger session. |
+| PyCharm, command line | Yes, on 12/13 and 12/17 | Code inspection of the earlier parts (`web/`, `brief/coach_brief*.py`, `make_demo_data.py`, `extract_draft.py`). |
+| Junie, JetBrains Air, WebStorm | No | Not used on any part. |
+| General AI coding assistant | Yes | Wrote most of the code and text under the author's direction, and drove the PyCharm window on 12/22. |
 
-The board itself (`next_pick.py`, `board_check.py`, `build_board.py`, `board_*.js`, written 12/22) has **not** been through a JetBrains tool yet. An inspection was started that day and the application did not start on the machine.
+The board was written on 12/22 with the general assistant. PyCharm was used on it afterwards, to check, fix and test it.
+
+The 12/22 session ran on a Linux display without a person at the screen: the AI agent worked the IDE with mouse and keyboard. The IDE started a Pro trial by itself, without a login.
+
+## The board in PyCharm (2026-12-22)
+
+| Inspect Code, project profile, spelling and grammar not counted | Before | After |
+|---|---|---|
+| Warnings | 15 | 9 |
+| Weak warnings | 18 | 15 |
+
+- Rename refactoring in `build_board.py` for names that shadowed outer ones.
+- Return types on `collect` and `draft_rows`.
+- A new `brief/test_board_logic.mjs` that calls `board`, `goneGames`, `seats` and `toTake` directly.
+- The five tests in `test_board.py` passed in the IDE's runner.
+- A breakpoint in `next_pick.weigh` showed that, of three games dated 1, 9 and 10 January with a cut-off of 9 January, only the first was counted.
+
+The inspection did not find a wrong result on the board. The remaining warnings were left, with reasons, in [the session summary](inspection_results/2026-12-22_ide/SUMMARY.md). Screens and raw XML are in the same folder.
+
+![A debugger stop in PyCharm, with the three made-up games and the counted result](inspection_results/2026-12-22_ide/screens/06_debugger.png)
 
 ## Three problems on the board, and how they were found
 
