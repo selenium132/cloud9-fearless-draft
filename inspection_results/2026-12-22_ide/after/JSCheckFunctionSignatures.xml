@@ -1,0 +1,26 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/web/alert_view.js</file>
+  <line>54</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/alert_view.js" />
+  <problem_class id="JSCheckFunctionSignatures" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Signature mismatch</problem_class>
+  <description>&lt;html&gt;Argument type &lt;code&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;function&lt;/span&gt;&lt;span style=&quot;&quot;&gt;(&lt;/span&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;any&lt;/span&gt;&lt;span style=&quot;&quot;&gt;):&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;string&lt;/span&gt;&lt;/code&gt; is not assignable to parameter type &lt;pre&gt;&lt;code&gt;&lt;span style=&quot;&quot;&gt;(value:&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;bigint&lt;/span&gt;&lt;span style=&quot;&quot;&gt;,&amp;#32;index:&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;number&lt;/span&gt;&lt;span style=&quot;&quot;&gt;,&amp;#32;array:&amp;#32;BigInt64Array&amp;lt;ArrayBufferLike&amp;gt;)&amp;#32;=&amp;gt;&amp;#32;&lt;/span&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;bigint&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;br/&gt;&amp;nbsp;&amp;nbsp;Type &lt;code&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;string&lt;/span&gt;&lt;/code&gt; is not assignable to type &lt;code&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;bigint&lt;/span&gt;&lt;/code&gt;&lt;/html&gt;</description>
+  <highlighted_element>c =&gt; `&lt;option&gt;${c}&lt;/option&gt;`</highlighted_element>
+  <language>ECMAScript 6</language>
+  <offset>42</offset>
+  <length>28</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/web/test_draft.mjs</file>
+  <line>59</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/web/test_draft.mjs" />
+  <problem_class id="JSCheckFunctionSignatures" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Signature mismatch</problem_class>
+  <description>&lt;html&gt;Argument type &lt;code&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;string&lt;/span&gt;&lt;/code&gt; is not assignable to parameter type &lt;code&gt;&lt;span style=&quot;color:#cf8e6d;&quot;&gt;bigint&lt;/span&gt;&lt;/code&gt;&lt;/html&gt;</description>
+  <highlighted_element>&quot;C1&quot;</highlighted_element>
+  <language>ECMAScript 6</language>
+  <offset>33</offset>
+  <length>4</length>
+</problem>
+</problems>

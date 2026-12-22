@@ -1,0 +1,26 @@
+<problems>
+<problem>
+  <file>file://$PROJECT_DIR$/brief/build_board.py</file>
+  <line>119</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/build_board.py" />
+  <problem_class id="PyTypeCheckerInspection" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Incorrect type</problem_class>
+  <description>Expected type 'Sized', got 'int | list[Unknown] | Unknown' instead</description>
+  <highlighted_element>data['matchups']</highlighted_element>
+  <language>Python</language>
+  <offset>26</offset>
+  <length>16</length>
+</problem>
+<problem>
+  <file>file://$PROJECT_DIR$/brief/extract_draft.py</file>
+  <line>77</line>
+  <module>cloud9_jetbrains_2027</module>
+  <entry_point TYPE="file" FQNAME="file://$PROJECT_DIR$/brief/extract_draft.py" />
+  <problem_class id="PyTypeCheckerInspection" severity="WARNING" attribute_key="WARNING_ATTRIBUTES">Incorrect type</problem_class>
+  <description>Expected type 'Iterable[SupportsLenAndGetItem[str | Buffer | int | float | None | Any] | Mapping[str, str | Buffer | int | float | None | Any]]', got 'list[SupportsDunderLT[Any] | SupportsDunderGT[Any]]' instead</description>
+  <highlighted_element>rows</highlighted_element>
+  <language>Python</language>
+  <offset>74</offset>
+  <length>4</length>
+</problem>
+</problems>

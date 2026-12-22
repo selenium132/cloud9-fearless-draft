@@ -35,8 +35,8 @@ def read_lines(path: Path):
             yield json.loads(line)
 
 
-def draft_rows(messages, keep: set[str]):
-    """Yield (game_id, seq, team_id, action, character) from draftActions in seriesState."""
+def draft_rows(messages, keep: set[str]) -> list[tuple]:
+    """Return (game_id, seq, team_id, action, character) from draftActions in seriesState."""
     seen = {}
     for msg in messages:
         for ev in msg.get("events", []):

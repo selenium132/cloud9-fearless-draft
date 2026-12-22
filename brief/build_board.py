@@ -14,6 +14,7 @@ import datetime as dt
 import json
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 import next_pick as np
 
@@ -48,11 +49,11 @@ def bans_by(con, games, team, before):
 def matchup(con, ctx, us, them, before, played):
     games, picks, role, by_player, by_role, names = ctx
 
-    def five(team):
+    def five(side_team):
         if played:
-            return [p for p, _, _ in picks[played[0][1], team]]
-        mine = [g for g in games if team in g[4:] and len(picks[g[1], team]) == 5]
-        return [p for p, _, _ in picks[mine[-1][1], team]]
+            return [p for p, _, _ in picks[played[0][1], side_team]]
+        mine = [game for game in games if side_team in game[4:] and len(picks[game[1], side_team]) == 5]
+        return [p for p, _, _ in picks[mine[-1][1], side_team]]
 
     meta = []
     for r in range(5):
@@ -72,7 +73,7 @@ def matchup(con, ctx, us, them, before, played):
             "theirBans": bans_by(con, games, them, before), "record": record}
 
 
-def collect(con, us, last=8, upcoming=None):
+def collect(con, us, last=8, upcoming=None) -> dict[str, Any]:
     games, picks = np.load(con)
     role = np.infer_roles(picks)
     by_player, by_role = np.history(games, picks, role)
@@ -90,7 +91,7 @@ def collect(con, us, last=8, upcoming=None):
         before = np.day(games[-1][3]) + dt.timedelta(days=1)
         out.append({"opponent": team_name[upcoming], **matchup(con, ctx, us, upcoming, before, [])})
     for sid in sorted(series, key=lambda s: series[s][0][3], reverse=True)[:last]:
-        played = sorted(series[sid], key=lambda g: g[2])
+        played = sorted(series[sid], key=lambda game: game[2])
         them = next(t for t in played[0][4:] if t != us)
         if all(len(picks[g[1], t]) == 5 for g in played for t in (us, them)):
             out.append({"opponent": team_name[them], **matchup(con, ctx, us, them, np.day(played[0][3]), played)})
