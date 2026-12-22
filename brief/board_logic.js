@@ -67,6 +67,14 @@ export function official(log) {
     && ["t", "u"].some(a => rest.every(([action, side], i) => action === AFTER_SIX[i][0] && (side === a) === (AFTER_SIX[i][1] === "A")));
 }
 
+// Is the next step of an official draft theirs? Known once somebody has picked.
+export function theirTurn(log) {
+  const at = log.length - 6;
+  if (at < 1 || at >= AFTER_SIX.length) return false;
+  const first = log[6][1], other = first === "t" ? "u" : "t";
+  return (AFTER_SIX[at][1] === "A" ? first : other) === "t";
+}
+
 // Champions a team is likely to ban first: bans.mix() in Python. record = {games, bans: champion -> games},
 // share = all teams' recent first bans.
 export function firstBans(record, share, prior, closed, k = 5) {

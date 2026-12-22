@@ -106,8 +106,8 @@ def track():
     saved = json.loads(replay.RESULT.read_text(encoding="utf-8"))
     out = {"series": saved["series"], "row": saved["hits"]["all games/six"]["board_player"]}
     for phase in pm.PHASES:
-        out[phase] = {key: {"n": r["shown"], "board": round(r["board"], 4), "role": round(r["role"], 4), "open": round(r["open"], 4),
-                            "gap": [round(x, 4) for x in r["over_role"]], "gapOpen": [round(x, 4) for x in r["over_open"]]}
+        out[phase] = {key: {"n": r["shown"], "board": round(r["board"], 6), "role": round(r["role"], 6), "open": round(r["open"], 6),
+                            "gap": [round(x, 6) for x in r["over_role"]], "gapOpen": [round(x, 6) for x in r["over_open"]]}
                       for key, games in (("all", "all games"), ("early", "games 1-2"), ("late", "games 3-5"))
                       for r in [saved["hits"][f"{games}/{phase}"]]}
     return out

@@ -15,7 +15,7 @@ Built for the Cloud9 x JetBrains hackathon, category 2 (League of Legends draft 
 3. "Take or ban?" puts both choices for one champion side by side and shows the next game: whether the champion comes back, how likely the opponent picks it then, and which strong champions of all ten players are still open.
 
    ![Take Wukong or ban it: what is left in game 4](brief/demo/plan_shot.png)
-4. Under the names, three bars compare this board with two lists that do not know the opponent, at the same point of the draft and for the same games of a series. For a played series, "Load the first six real bans" moves the board to the moment before the first pick.
+4. Under the names, three bars compare this board with two lists that do not know the opponent, at the same point of the draft and for the same games of a series. For a played series, "Restart this game with its six real bans" moves the board to the moment before the first pick.
 5. Click a champion to see where the number comes from. Type picks and bans in the box above the names, on a phone too, and copy the plan as text for the draft room. Lower down are five champions the opponent is likely to ban first.
 6. For a series that has been played, press "Show the real picks" and see where the board was wrong.
 
@@ -35,13 +35,13 @@ Old drafts are played back in the order they happened (`brief/replay.py`). At ea
 
 Two lists that do not know the opponent stand beside the board. "Role popularity" ranks champions by their share of the role's picks. "Open rate" ranks them by how often the role picks them when they are neither gone nor banned. Popularity is the better of the two before the bans, open rate after them.
 
-**Most of the board's hits after the bans come from open rate, a count anyone can make.** Knowing the teams and players adds 1.5 points with six bans in, over all games.
+**Most of the board's hits after the bans come from open rate, a count anyone can make.** The full board adds 1.5 points with six bans in, over all games. On older series, a version with only the counts over all teams got 31.8%, and adding what is known about these two teams and their players brought it to 34.2%.
 
 **In games 3 to 5, the games this page is for, that extra is not there:** with six bans in, board 29.6%, open rate 29.5% (+0.1 [-1.3, +1.6]), role popularity 26.7%. Before any ban it is 19.2%, 15.0% and 19.0%. The page shows the bars for the games you are preparing. What it offers there is the list of what is left, the reasons, and the comparison of a pick with a ban, not a sharper guess than open rate.
 
 For one player's row with six bans in, the pick was among the three names 56.1% of the time (role popularity 51.2%, open rate 53.8%). On the 24 games of the eight Cloud9 series on the page it does worse: 38% in the rows, and 18 of the 72 large names were picked (open rate 14, role popularity 9).
 
-**Take or ban: is the look at the next game right?** `brief/plans.py` plays the same series back. In 14,124 cases a strong champion (three games, the last within 60 days) was forecast to be open in the next game 79.2% of the time and was open 79.5%. Of 277 names on the board that our side then banned, 22% were picked by the opponent in the next game (forecast 20%, gap -3 to +7 points), 16% by the side that had banned them, and 50% were banned again. The comparison itself, what would have happened with the other choice, cannot be checked on old games.
+**Take or ban: is the look at the next game right?** `brief/plans.py` plays the same series back. Before the first ban, a strong champion (three games, the last within 60 days) was forecast to be open in the next game 79.2% of the time and was open 79.5% (14,124 cases); with six bans in, 76.1% and 76.2% (12,171). Its squared error is lower than that of a plain forecast from open rates (0.150 against 0.183, and 0.151 against 0.159). Of 277 names on the board that our side then banned, 22% were picked by the opponent in the next game (forecast 20%, gap -3 to +7 points), 16% by the side that had banned them, and 50% were banned again. The comparison itself, what would have happened with the other choice, cannot be checked on old games.
 
 **Likely first bans.** Share of a team's first three bans that were in a list of five names (1,012 team-games).
 

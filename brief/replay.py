@@ -183,6 +183,7 @@ def parts(path):
     variants = {"board": pm.SIGNALS}
     for label, names in pm.PARTS.items():
         variants["without " + label] = tuple(s for s in pm.SIGNALS if s not in names)
+    variants["only counts over all teams (first two)"] = tuple(s for names in list(pm.PARTS.values())[:2] for s in names)
     print("older series, three rounds: names shown that were picked   " + "  ".join(f"{MOMENTS[m]:>18}" for m in KNOWN))
     for name, shown in rounds(path, variants, tuple(KNOWN)).items():
         cells = [[r for r in shown if r.moment == m] for m in KNOWN]

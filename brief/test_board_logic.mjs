@@ -1,6 +1,6 @@
 // The board's functions on their own, with made-up players. Run: node test_board_logic.mjs
 import assert from "node:assert/strict";
-import {ahead, board, chance, firstBans, goneGames, gumbels, official, phase, scores, seats, shares, stage, strong, toTake} from "./board_logic.js";
+import {ahead, board, chance, firstBans, goneGames, gumbels, official, phase, scores, seats, shares, stage, strong, theirTurn, toTake} from "./board_logic.js";
 
 const champions = ["A", "B", "C"], rows = [[1, 0, -9], [-9, -9, 2]];
 const player = (role, own) => ({role, name: "P" + role, games: 9, own, fixed: [rows[role], rows[role], rows[role]]});
@@ -49,6 +49,9 @@ assert.ok(!official([...bansIn, ...pickOrder("ttt")]));
 assert.ok(!official([...bansIn, ...pickOrder("ttu")]));  // the first side has one pick, not two
 assert.ok(!official([...bansIn, ...pickOrder("uttuut"), ["ban", "u"]]));  // the other side bans first in round two
 assert.ok(!official([...bansIn, ...pickOrder("ut"), ["ban", "t"]]));
+
+// after u, tt, u the next pick is u again, then t
+assert.deepEqual(["u", "ut", "utt", "uttu", "uttuu"].map(s => theirTurn([...bansIn, ...pickOrder(s)])), [true, true, false, false, true]);
 
 // taking a champion closes it for the next game, banning it does not
 const noise = gumbels(200 * 10 * champions.length), nobody = new Set();

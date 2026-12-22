@@ -7,6 +7,8 @@ the series; a ban does not. Then the next game's board is read, before its bans.
 The check plays old series back. In front of every game that had a next one:
   open     strong champions of both teams (three games, the last within 60 days): forecast chance that they
            are still open in the next game, against what happened
+  open_six the same with the first six bans in; champions banned by then are left out (a ban lasts one game)
+           Beside both stands a plain forecast without the players: 1 - (twice its open rates added over the roles)
   banned   names on the board that our side then really banned: forecast chance that the opponent picks them
            in the next game, against what happened, and what else became of them
 """
@@ -71,9 +73,10 @@ def part(job):
 
 
 def check(data, series_ids):
-    """(open rows, banned rows): (series, forecast, happened), and what became of the banned names."""
+    """(open rows, open rows with six bans in, banned rows): (series, forecast, happened, plain forecast),
+    and what became of the banned names."""
     weights = pm.load("weights")
-    rng, days, opened, banned, fate = numpy.random.default_rng(1222), {}, [], [], collections.Counter()
+    rng, days, opened, later_on, banned, fate = numpy.random.default_rng(1222), {}, [], [], [], collections.Counter()
     curve = pm.load("curves")["before"]["team"]
     for sid in (s for s in data.series if s in series_ids):
         played = data.series[sid]
@@ -88,19 +91,27 @@ def check(data, series_ids):
                     continue
                 for f, a, b in zip(fives, (us, them), (them, us)):
                     if (b, *f_ids(f)) not in cache:
-                        cache[(b, *f_ids(f))] = pm.fixed_scores(past.signals(f, a, b)[1], weights["before"]), strong(past, f, ())
-                fixed, good = zip(*(cache[(t, *f_ids(f))] for t, f in zip((them, us), fives)))
+                        signals = past.signals(f, a, b)[1]
+                        cache[(b, *f_ids(f))] = pm.fixed_scores(signals, weights["before"]), pm.fixed_scores(signals, weights["six"]), strong(past, f, ())
+                fixed, fixed_six, good = zip(*(cache[(t, *f_ids(f))] for t, f in zip((them, us), fives)))
 
-                def with_bans(side, extra=()):
+                def with_bans(side, extra=(), stage="before"):
                     own, other = ((them, us), (us, them))[side]
                     ours = history[other] + collections.Counter(extra if side == 0 else ())
                     mine = history[own] + collections.Counter(extra if side == 1 else ())
-                    return [{c: s + pm.series_term(c, ours, mine, weights["before"]) for c, s in p.items()} for p in fixed[side]]
+                    return [{c: s + pm.series_term(c, ours, mine, weights[stage]) for c, s in p.items()}
+                            for p in (fixed if stage == "before" else fixed_six)[side]]
 
                 now, gone, later = [with_bans(0), with_bans(1)], data.gone[g[1]], data.gone[after[1]]
                 if them == g[4]:  # both teams at once, so once per game
                     stay, _ = ahead([(now[0], now[0], ()), (now[1], now[1], ())], past.champions, gone, gone, noise)
-                    opened += [(sid, stay[c], c not in later) for g_ in good for _, c in sorted(g_) if c in stay and c not in gone]
+                    plain = {c: max(0, 1 - 2 * sum(past.open[20][r][c] for r in range(5))) for c in past.champions}
+                    opened += [(sid, stay[c], c not in later, plain[c]) for g_ in good for _, c in sorted(g_) if c in stay and c not in gone]
+                    if [a for a, _, _ in data.draft[g[1]][:6]] == ["ban"] * 6:
+                        shut = gone | {c for _, _, c in data.draft[g[1]][:6]}
+                        six = [with_bans(side, stage="six") for side in (0, 1)]
+                        stay, _ = ahead([(six[0], now[0], ()), (six[1], now[1], ())], past.champions, shut, gone, noise)
+                        later_on += [(sid, stay[c], c not in later, plain[c]) for g_ in good for _, c in sorted(g_) if c in stay and c not in shut]
                 board = pm.board(now[0], gone)
                 real = {t: {c for *_, c in data.picks[after[1], t]} for t in (them, us)}
                 for c in np.top_open(board, gone):
@@ -111,12 +122,16 @@ def check(data, series_ids):
                              else "banned again" if c in data.bans(after[1]) else "left open"] += 1
             for team in g[4:]:
                 history[team].update(data.bans(g[1], team))
-    return opened, banned, fate
+    return opened, later_on, banned, fate
 
 
 def line(rows):
     gap = np.interval(rows, lambda r: (r[2], 1), lambda r: (r[1], 1))
-    return {"cases": len(rows), "forecast": sum(r[1] for r in rows) / len(rows), "happened": sum(r[2] for r in rows) / len(rows), "gap": gap}
+    extra = {}
+    if len(rows[0]) > 3:  # mean squared error (lower is better) of this forecast and of the plain one
+        extra = {"error": sum((r[1] - r[2]) ** 2 for r in rows) / len(rows), "plain_error": sum((r[3] - r[2]) ** 2 for r in rows) / len(rows),
+                 "error_gap": np.interval(rows, lambda r: ((r[1] - r[2]) ** 2, 1), lambda r: ((r[3] - r[2]) ** 2, 1))}
+    return {**extra, "cases": len(rows), "forecast": sum(r[1] for r in rows) / len(rows), "happened": sum(r[2] for r in rows) / len(rows), "gap": gap}
 
 
 def main(argv):
@@ -124,16 +139,17 @@ def main(argv):
     newest = [sid for sid in data.series if sid in np.split(data.games)[1]]
     with multiprocessing.get_context("spawn").Pool(4) as pool:
         parts = pool.map(part, [(argv[0], newest[i::4]) for i in range(4)])
-    opened, banned = ([row for p in parts for row in p[k]] for k in (0, 1))
-    fate = sum((p[2] for p in parts), collections.Counter())
-    result = {"open": line(opened), "banned": line(banned), "fate": dict(fate), "open_bands": []}
+    opened, later_on, banned = ([row for p in parts for row in p[k]] for k in (0, 1, 2))
+    fate = sum((p[3] for p in parts), collections.Counter())
+    result = {"open": line(opened), "open_six": line(later_on), "banned": line(banned), "fate": dict(fate), "open_bands": []}
     for lo, hi in ((0, .6), (.6, .7), (.7, .8), (.8, .9), (.9, 1.01)):
         rows = [r for r in opened if lo <= r[1] < hi]
         if rows:
             result["open_bands"].append([lo, min(hi, 1), line(rows)])
-    for name in ("open", "banned"):
+    for name in ("open", "open_six", "banned"):
         r = result[name]
-        print(f"{name:7} n={r['cases']:5}  forecast {r['forecast']:.1%}  happened {r['happened']:.1%}  gap 95% [{r['gap'][0]:+.1%}, {r['gap'][1]:+.1%}]")
+        print(f"{name:8} n={r['cases']:5}  forecast {r['forecast']:.1%}  happened {r['happened']:.1%}  gap 95% [{r['gap'][0]:+.1%}, {r['gap'][1]:+.1%}]"
+              + (f"  squared error {r['error']:.4f}, plain {r['plain_error']:.4f}, difference [{r['error_gap'][0]:+.4f}, {r['error_gap'][1]:+.4f}]" if "error" in r else ""))
     for lo, hi, r in result["open_bands"]:
         print(f"  open {lo:.0%}-{hi:.0%}  n={r['cases']:5}  forecast {r['forecast']:.1%}  happened {r['happened']:.1%}")
     print("banned names in the next game:", ", ".join(f"{k} {v / sum(fate.values()):.0%}" for k, v in fate.most_common()))
