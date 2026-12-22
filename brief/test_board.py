@@ -1,4 +1,4 @@
-"""Tests for the board on made-up data: Fearless locks, no look-ahead, and JS equal to Python."""
+"""Tests for the board and its replay on made-up data: Fearless locks, no look-ahead, and JS equal to Python."""
 from __future__ import annotations
 
 import datetime as dt
@@ -10,11 +10,12 @@ import tempfile
 from pathlib import Path
 
 import bans
-import board_check as bc
 import build_board as bb
 import calibrate
 import make_demo_data as md
 import next_pick as np
+import pick_model as pm
+import replay
 
 HERE = Path(__file__).resolve().parent
 
@@ -31,8 +32,42 @@ def test_no_look_ahead():
 
 
 def test_shares_drop_closed_and_sum_to_one():
-    s = bc.shares({"A": .5, "B": .3, "C": .2}, {"A"})
-    assert "A" not in s and abs(sum(s.values()) - 1) < 1e-9 and abs(s["B"] - .6) < 1e-9
+    s = pm.shares({"A": 2.0, "B": 1.0, "C": 0.0}, {"A"})
+    assert "A" not in s and abs(sum(s.values()) - 1) < 1e-9 and abs(s["B"] / s["C"] - 2.718281828) < 1e-6
+
+
+def test_a_new_player_takes_the_free_role():
+    five = [("a", "", "x"), ("b", "", "x"), ("new", "", "x"), ("d", "", "x"), ("e", "", "x")]
+    assert np.line_up(five, {"a": 0, "b": 2, "d": 3, "e": 4}) == {"a": 0, "b": 2, "new": 1, "d": 3, "e": 4}
+
+
+def test_later_games_do_not_change_what_was_shown():
+    """Rewrite every game from a series' date on (roles, picks, bans); the look before its first ban must stay the same."""
+    con = made_up()
+    data = pm.Data(con)
+    sid = list(data.series)[40]
+    first = data.series[sid][0]
+    day = first[3][:10]
+    weights = {"board": pm.load("weights")}
+    shown = [r.names for r in replay.run(data, {sid}, weights, ("before",))[0]["board"] if r.game == 1]
+    con.execute("UPDATE roster SET character='Opal' || substr(character, -1) WHERE game_id IN "
+                "(SELECT game_id FROM games WHERE substr(started_at, 1, 10) >= ?)", (day,))
+    con.execute("DELETE FROM games WHERE substr(started_at, 1, 10) > ?", (day,))
+    changed = pm.Data(con)
+    changed.champions = data.champions
+    again = [r.names for r in replay.run(changed, {sid}, weights, ("before",))[0]["board"] if r.game == 1]
+    assert len(shown) == 2 and shown == again
+    past = pm.Past(data, np.day(first[3]))
+    assert past.games and all(np.day(g[3]) < np.day(first[3]) for g, _ in past.games)
+
+
+def test_a_name_banned_later_counts_as_a_miss():
+    data = pm.Data(made_up())
+    rows, _ = replay.run(data, set(list(data.series)[-3:]), {"board": pm.load("weights")}, ("before",))
+    assert all(len(r.names) == 3 for r in rows["board"])
+    result = replay.compare(rows, "before")
+    assert result["shown"] == 3 * len(rows["board"])
+    assert abs(result["board"] * result["shown"] - sum(c in r.picked for r in rows["board"] for c, _ in r.names)) < 1e-9
 
 
 def test_roles_are_recovered_when_the_order_is_mixed():
@@ -44,25 +79,52 @@ def test_roles_are_recovered_when_the_order_is_mixed():
     assert np.infer_roles(picks) == truth
 
 
+def run_js(code, data):
+    run = subprocess.run(["node", "--input-type=module", "-e", "let t='';for await(const x of process.stdin)t+=x;const q=JSON.parse(t);" + code],
+                         cwd=HERE, text=True, check=True, capture_output=True, input=json.dumps(data))
+    return json.loads(run.stdout)
+
+
 def test_js_matches_python():
-    data = bb.collect(made_up(), "T1", last=3, upcoming="T2")
-    assert data["matchups"][0]["record"] == [] and len(data["matchups"]) == 4
-    m = data["matchups"][1]
+    """The page's board for game 2 of a played series, at every stage, against the board that replay.py scores."""
+    con = made_up()
+    page, data = bb.collect(con, "T1", last=3, upcoming="T2"), pm.Data(con)
+    assert page["matchups"][0]["record"] == [] and len(page["matchups"]) == 4
+    m = page["matchups"][1]
+    played = max((p for p in data.series.values() if "T1" in p[0][4:]), key=lambda p: p[0][3])
+    them, two = next(t for t in played[0][4:] if t != "T1"), played[1]
+    rows, _ = replay.run(data, {played[0][0]}, {"board": pm.load("weights")}, ("before", "six", "ten"))
+    mine = [i for i, team in enumerate(two[4:]) if team == them][0]
+    draft = data.draft[two[1]]
+    for at, (moment, known) in enumerate(replay.KNOWN.items()):
+        want = [r for r in rows["board"] if r.game == 2 and r.moment == moment][mine]
+        closed = sorted(data.gone[two[1]] | {c for _, _, c in draft[:known]})
+        theirs = [c for a, team, c in draft[:known] if a == "pick" and team == them]
+        got = run_js("""const {board, scores, seats} = await import('./board_logic.js');
+            const n = l => Object.fromEntries(l.map(c => [c, 1]));
+            const s = scores(q.m.them, q.champions, q.at, q.series, n(q.m.record[0].usBans), n(q.m.record[0].themBans));
+            console.log(JSON.stringify(board(s, new Set(q.closed), seats(s, q.theirs)).slice(0, 3).map(x => [x.c, x.s])));""",
+                     {"m": m, "champions": page["champions"], "at": at, "series": page["series"][at], "closed": closed, "theirs": theirs})
+        assert [c for c, _ in got] == [c for c, _ in want.names]
+        assert all(abs(a - b) < 2e-3 for (_, a), (_, b) in zip(got, want.names))  # the page keeps three decimals
+
+
+def test_js_role_list_matches_python():
+    con = made_up()
+    m = bb.collect(con, "T1", last=1)["matchups"][0]
     closed = set(m["record"][0]["us"] + m["record"][0]["them"])
-    scores = [{c: p["own"].get(c, [0])[0] + np.PRIOR * m["meta"][p["role"]].get(c, 0)
-               for c in set(p["own"]) | set(m["meta"][p["role"]])} for p in m["them"]]
-    expected = bc.board(scores, closed)
-    code = ("import {board} from './board_logic.js';let t='';for await(const x of process.stdin)t+=x;"
-            "const q=JSON.parse(t);console.log(JSON.stringify(board(q.m.them,q.m.meta,q.prior,new Set(q.closed))));")
-    run = subprocess.run(["node", "--input-type=module", "-e", code], cwd=HERE, text=True, check=True, capture_output=True,
-                         input=json.dumps({"m": m, "prior": np.PRIOR, "closed": sorted(closed)}))
-    got = {x["c"]: x["s"] for x in json.loads(run.stdout)}
-    assert set(got) == set(expected) and not closed & set(got)
-    assert all(abs(got[c] - expected[c]) < 1e-9 for c in got)
+    total = {}
+    for row in m["share"]:
+        left = {c: v for c, v in row.items() if c not in closed}
+        for c, v in left.items():
+            total[c] = total.get(c, 0) + v / sum(left.values())
+    got = run_js("const {roleOnly} = await import('./board_logic.js');console.log(JSON.stringify(roleOnly(q.share, new Set(q.closed))));",
+                 {"share": m["share"], "closed": sorted(closed)})
+    assert got == np.top_open(total, closed)
 
 
 def test_tables_rise_and_read_between_points():
-    table = calibrate.fit([(.1, 0), (.1, 1), (.2, 0), (.3, 0), (.4, 1), (.5, 1)], min_block=1)
+    table = calibrate.curve([(.1, 0), (.1, 1), (.2, 0), (.3, 0), (.4, 1), (.5, 1)], min_block=1)
     assert [y for _, y in table] == sorted(y for _, y in table) and [x for x, _ in table] == sorted(x for x, _ in table)
     points = [[.1, .2], [.3, .4]]
     assert calibrate.apply(points, 0) == 0 and abs(calibrate.apply(points, .05) - .1) < 1e-12
@@ -77,32 +139,24 @@ def test_ban_list_uses_only_earlier_games():
 
 
 def test_js_percentages_and_ban_list_match_python():
-    data = bb.collect(made_up(), "T1", last=3, upcoming="T2")
-    m = data["matchups"][1]
+    page = bb.collect(made_up(), "T1", last=3, upcoming="T2")
+    m = page["matchups"][1]
     closed = set(m["record"][0]["us"] + m["record"][0]["them"])
     values = [0, 1e-6, .004, .05, .11, .2, .33, .47, .8, 2]
-    code = ("import {chance,firstBans} from './board_logic.js';let t='';for await(const x of process.stdin)t+=x;"
-            "const q=JSON.parse(t);console.log(JSON.stringify({player:q.values.map(v=>chance(q.cal.player,v)),"
-            "team:q.values.map(v=>chance(q.cal.team,v)),bans:firstBans(q.m.theirBans,q.m.banShare,q.prior,new Set(q.closed))}));")
-    run = subprocess.run(["node", "--input-type=module", "-e", code], cwd=HERE, text=True, check=True, capture_output=True,
-                         input=json.dumps({"m": m, "cal": data["cal"], "values": values, "prior": data["banPrior"], "closed": sorted(closed)}))
-    got = json.loads(run.stdout)
-    for kind in ("player", "team"):
-        assert data["cal"][kind]
-        assert all(abs(a - calibrate.apply(data["cal"][kind], v)) < 1e-12 for a, v in zip(got[kind], values))
+    got = run_js("""const {chance, firstBans, phase} = await import('./board_logic.js');
+        const read = Object.entries(q.curves).map(([k, v]) => [k, v.team, v.player]);
+        console.log(JSON.stringify({read: read.map(([k, a, b]) => [k, q.values.map(x => chance(a, x)), q.values.map(x => chance(b, x))]),
+          phases: [[0, 0], [5, 0], [6, 0], [6, 1], [9, 3], [10, 3]].map(x => phase(...x)),
+          bans: firstBans(q.m.theirBans, q.m.banShare, q.prior, new Set(q.closed))}));""",
+                 {"m": m, "curves": page["curves"], "values": values, "prior": page["banPrior"], "closed": sorted(closed)})
+    assert [k for k, *_ in got["read"]] == list(pm.PHASES)
+    for name, team, player in got["read"]:
+        for kind, line in (("team", team), ("player", player)):
+            assert all(abs(a - calibrate.apply(page["curves"][name][kind], v)) < 1e-12 for a, v in zip(line, values))
+    assert got["phases"] == [pm.phase(b, p) for b, p in ((0, 0), (5, 0), (6, 0), (6, 1), (9, 3), (10, 3))]
     scores = bans.mix(m["theirBans"]["bans"], m["banShare"], bans.BAN_PRIOR)
     assert [x["c"] for x in got["bans"]] == bans.top(scores, closed)
     assert all(abs(x["s"] - scores[x["c"]]) < 1e-12 for x in got["bans"]) and not closed & {x["c"] for x in got["bans"]}
-
-
-def test_a_player_who_has_picked_leaves_the_board():
-    code = ("import {board,seats,toTake} from './board_logic.js';"
-            "const p=(r,c)=>({role:r,games:9,own:{[c]:[5,9,'2026-01-01']}});const five=[p(0,'A'),p(1,'B')],meta=[{A:.5},{B:.5}];"
-            "const s=seats(five,meta,20,['B']);const names=board(five,meta,20,new Set(['B']),s).map(x=>x.c);"
-            "console.log(JSON.stringify([[...s],names,toTake(['A'],five,'2026-01-09').name===undefined,"
-            "toTake(['A'],five,'2026-01-09',new Set([0])),toTake(['A'],five,'2026-06-01')]));")
-    run = subprocess.run(["node", "--input-type=module", "-e", code], cwd=HERE, text=True, check=True, capture_output=True)
-    assert json.loads(run.stdout) == [[1], ["A"], True, None, None]
 
 
 if __name__ == "__main__":

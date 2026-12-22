@@ -1,25 +1,33 @@
-// Same estimate as next_pick.py, board_check.py, calibrate.py and bans.py (test_board.py compares the two).
+// Same estimate as pick_model.py, calibrate.py and bans.py (test_board.py compares the two).
 export const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 
-// One player's open champions with a share that sums to 1.
-export function shares(player, meta, prior, closed) {
-  const out = [], all = new Set([...Object.keys(player.own), ...Object.keys(meta)]);
-  let sum = 0;
-  for (const c of all) {
-    if (closed.has(c)) continue;
-    const s = (player.own[c] ? player.own[c][0] : 0) + prior * (meta[c] || 0);
-    sum += s; out.push({ c, s });
-  }
-  for (const x of out) x.s = sum ? x.s / sum : 0;
+// The draft has one set of weights per stage and one curve per phase: pick_model.stage() and phase() in Python.
+export const stage = bans => bans < 6 ? 0 : bans < 10 ? 1 : 2;
+export const phase = (bans, theirPicks) => stage(bans) === 1 ? (theirPicks ? "picking" : "six") : stage(bans) ? "ten" : "before";
+
+// Five players' scores for every champion: the part fixed before the series, plus the bans of its earlier games.
+// series = [weight of our side's bans, weight of theirs]; ourBans and theirBans: champion -> games it was banned in.
+export function scores(five, champions, at, series, ourBans = {}, theirBans = {}) {
+  const extra = champions.map(c => series[0] * Math.min(ourBans[c] || 0, 2) + series[1] * Math.min(theirBans[c] || 0, 2));
+  return five.map(p => new Map(champions.map((c, i) => [c, p.fixed[at][i] + extra[i]])));
+}
+
+// One player's open champions with a share that sums to 1, likeliest first.
+export function shares(score, closed) {
+  const out = [];
+  let top = -Infinity, sum = 0;
+  for (const [c, v] of score) if (!closed.has(c)) { out.push({ c, s: v }); top = Math.max(top, v); }
+  for (const x of out) sum += x.s = Math.exp(x.s - top);
+  for (const x of out) x.s /= sum;
   return out.sort((a, b) => b.s - a.s || (a.c < b.c ? -1 : 1));
 }
 
-// Champion -> expected picks by the five players, split by player (largest share first).
-export function board(five, meta, prior, closed, seated = new Set()) {
+// Champion -> expected picks by the players who have not picked, split by player (largest share first).
+export function board(five, closed, seated = new Set()) {
   const sum = new Map();
-  five.forEach((p, i) => {
+  five.forEach((score, i) => {
     if (seated.has(i)) return;  // this player has already picked in the current game
-    for (const { c, s } of shares(p, meta[p.role], prior, closed)) {
+    for (const { c, s } of shares(score, closed)) {
       const e = sum.get(c) || { c, s: 0, by: [] };
       e.s += s; e.by.push({ i, s });
       sum.set(c, e);
@@ -29,10 +37,18 @@ export function board(five, meta, prior, closed, seated = new Set()) {
   return [...sum.values()].sort((a, b) => b.s - a.s || (a.c < b.c ? -1 : 1));
 }
 
+// The list to compare with: champions by how much each role has been playing them lately, no opponent.
+export function roleOnly(share, closed, k = 3) {
+  const sum = new Map();
+  for (const row of share) {
+    const left = Object.entries(row).filter(([c]) => !closed.has(c)), total = left.reduce((n, [, v]) => n + v, 0);
+    for (const [c, v] of left) sum.set(c, (sum.get(c) || 0) + v / total);
+  }
+  return [...sum].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, k).map(x => x[0]);
+}
+
 // The chance shown on the page: calibrate.apply() in Python. Points are [raw, rate] from older series.
 export function chance(points, value) {
-  if (value <= 0) return 0;
-  if (!points.length) return value;
   let x0 = 0, y0 = 0;
   for (const [x, y] of points) {
     if (value <= x) return y0 + (y - y0) * (value - x0) / (x - x0);
@@ -72,13 +88,13 @@ export function toTake(names, us, asof, seated = new Set()) {
 }
 
 // Which players have already picked, given the champions their side picked in the current game:
-// each champion goes to the player most likely to be on it who has no champion yet.
-export function seats(five, meta, prior, champions) {
+// each champion goes to the player with the highest score for it who has no champion yet.
+export function seats(five, champions) {
   const taken = new Set();
   for (const c of champions) {
-    let best = -1, top = -1;
-    five.forEach((p, i) => {
-      const s = (p.own[c] ? p.own[c][0] : 0) + prior * (meta[p.role][c] || 0);
+    let best = -1, top = -Infinity;
+    five.forEach((score, i) => {
+      const s = score.has(c) ? score.get(c) : -99;
       if (!taken.has(i) && s > top) { top = s; best = i; }
     });
     if (best >= 0) taken.add(best);

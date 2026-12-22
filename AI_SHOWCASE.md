@@ -11,7 +11,7 @@ Project: What's Left, a Fearless draft board (category 2). Pen name author.
 | Junie, JetBrains Air, WebStorm | No | Not used on any part. |
 | General AI coding assistant | Yes | Wrote most of the code and text under the author's direction, and drove the PyCharm window on 12/22. |
 
-The board was written on 12/22 with the general assistant. PyCharm was used on it afterwards, to check, fix and test it. Later the same day the list of likely first bans (`brief/bans.py`), the tables behind the shown percentages (`brief/calibrate.py`) and their tests were added with the general assistant outside the IDE, and so was the later comparison of one table with two; the session below does not cover them.
+The board was written on 12/22 with the general assistant. PyCharm was used on it afterwards, to check, fix and test it. Later the same day the list of likely first bans (`brief/bans.py`), the tables behind the shown percentages (`brief/calibrate.py`) and their tests were added with the general assistant outside the IDE, and so was the later comparison of one table with two; the session below does not cover them. The one-table comparison and `next_pick.py`'s old formula were later replaced by `pick_model.py` and `replay.py`, also written with the general assistant.
 
 The 12/22 session ran on a Linux display without a person at the screen: the AI agent worked the IDE with mouse and keyboard. The IDE started a Pro trial by itself, without a login.
 
@@ -32,11 +32,13 @@ The inspection did not find a wrong result on the board. The remaining warnings 
 
 ![A debugger stop in PyCharm, with the three made-up games and the counted result](inspection_results/2026-12-22_ide/screens/06_debugger.png)
 
-## Three problems on the board, and how they were found
+## Four problems on the board, and how they were found
 
-1. **A result that was too good.** The first check said the board caught 39% of picks and a plain role list 15%. The role list was broken: roles were read from the roster order, and some teams are listed differently. After inferring roles, the role list reached 44% and the gain shrank to one point. The page and README report the one point.
+1. **A result that was too good.** The first check said the board caught 39% of picks and a plain role list 15%. The role list was broken: roles were read from the roster order, and some teams are listed differently. After inferring roles, the role list reached 44% and the gain shrank to one point. That version reported the one point. The model was later rebuilt to count picks per open chance, and is now 6 points ahead once the first six bans are in.
 2. **Players without history.** With a fixed 30-day window, Team Liquid's five players had no games before their September series. Older games now count with a falling weight.
 3. **Lost entries.** A second AI reviewer was told to use the page like an analyst and break it. It found that going back one game erased 13 entered picks, that Enter in game 1 filed a pick under game 0, and that the advice said "you can pick it" for 62 of 75 names. All three were changed. The same reviewer then ran the steps again and found that the advice ignored picks and bans already made in the current game; that was changed too.
+
+4. **A check that knew too much.** A reviewer from another AI company's model recounted the percentages and found that names banned afterwards had been dropped from the check, and that roles were inferred from later games too. `brief/replay.py` now plays each draft back in order and counts every name shown.
 
 The rest of this file is the record of the first version (`web/`), as written on 2026-12-13.
 

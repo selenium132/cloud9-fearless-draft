@@ -1,27 +1,14 @@
-"""Which champions is each opposing player likely to pick next, once Fearless has locked some?
+"""Shared pieces: load the games, work out each player's role, weigh by date, split the series.
 
-Usage: python3 next_pick.py <db.sqlite> [--search]   # held-out check, prints a table
-
-estimate() blends two recency-weighted counts:
-  player: this player's own games on the champion (a game PLAYER_HALF_LIFE days old counts half)
-  role:   share of all picks in the player's role, every team (ROLE_HALF_LIFE days)
-  score = (player_weight + PRIOR * role_share) / (player_total + PRIOR)
-Champions already picked in the series are removed afterwards. Bans are not predicted.
-The three constants were chosen on series 365-509 (of 728) and scored on the newest 219.
+Nothing here is a prediction. The model is in pick_model.py, its check in replay.py.
 """
 from __future__ import annotations
 
 import collections
 import datetime as dt
-import itertools
 import random
-import sqlite3
-import sys
 
 ROLES = ("Top", "Jungle", "Mid", "Bot", "Support")
-PLAYER_HALF_LIFE = 45
-ROLE_HALF_LIFE = 10
-PRIOR = 20
 
 
 def day(stamp):
@@ -65,25 +52,28 @@ def infer_roles(picks, rounds=5):
     return role
 
 
-def estimate(player, role, prior=PRIOR):
-    """Champion -> score, from the player's counts and the role's counts."""
-    n, total = sum(player.values()), sum(role.values())
-    return {c: (player.get(c, 0) + (prior * role.get(c, 0) / total if total else 0)) / (n + prior)
-            for c in set(player) | set(role)}
+def roles_before(games, picks, before):
+    """Player -> role, from line-ups of games played before a date and nothing later."""
+    past = {(g[1], team): picks[g[1], team] for g in games if day(g[3]) < before for team in g[4:]
+            if len(picks[g[1], team]) == 5}
+    return infer_roles(past)
+
+
+def line_up(five, role):
+    """Role index of each of the five announced players. A player with no earlier game takes the role his
+    team-mates leave free; if several are free, the one at his place in the announced order, else the first."""
+    out = {pid: role[pid] for pid, *_ in five if pid in role}
+    free = [r for r in range(5) if r not in out.values()]
+    for i, (pid, *_) in enumerate(five):
+        if pid not in out:
+            out[pid] = i if i in free or not free else free[0]
+            if out[pid] in free:
+                free.remove(out[pid])
+    return out
 
 
 def top_open(scores, locked, k=3):
     return sorted((c for c in scores if c not in locked), key=lambda c: (-scores[c], c))[:k]
-
-
-def history(games, picks, role):
-    by_player, by_role = collections.defaultdict(list), collections.defaultdict(list)
-    for _, game, _, at, *teams in games:
-        for team in teams:
-            for pid, _, champ in picks[game, team]:
-                by_player[pid].append((day(at), champ))
-                by_role[role.get(pid)].append((day(at), champ))
-    return by_player, by_role
 
 
 def weigh(rows, before, half_life):
@@ -94,39 +84,6 @@ def weigh(rows, before, half_life):
         if age > 0:
             out[c] += .5 ** (age / half_life)
     return out
-
-
-def scored(games, picks, role, series_ids, setting):
-    """Yield (series, game number, team, five, locked, estimates) for every team-game.
-    estimates[player_id] = (blend, role only); both use only games before the series."""
-    player_half, role_half, prior = setting
-    by_player, by_role = history(games, picks, role)
-    series = collections.defaultdict(list)
-    for g in games:
-        if g[0] in series_ids:
-            series[g[0]].append(g)
-    for sid, played in series.items():
-        start, locked, cache = min(day(g[3]) for g in played), set(), {}
-        meta = {r: weigh(by_role[r], start, role_half) for r in range(5)}
-        for _, game, number, _, *teams in played:
-            for team in teams:
-                five = picks[game, team]
-                for pid, _, _ in five:
-                    if pid not in cache:
-                        cache[pid] = (estimate(weigh(by_player[pid], start, player_half), meta[role[pid]], prior),
-                                      estimate({}, meta[role[pid]], prior))
-                yield sid, game, number, five, set(locked), cache
-            locked |= {c for team in teams for _, _, c in picks[game, team]}
-
-
-def evaluate(*args):
-    """One row per player-game: (series, game number, blend hit, role-only hit) for the top three."""
-    return [(sid, number, *(champ in top_open(s, locked) for s in cache[pid]))
-            for sid, _, number, five, locked, cache in scored(*args) for pid, _, champ in five]
-
-
-def rate(rows, i):
-    return sum(r[i] for r in rows) / len(rows) if rows else 0.0
 
 
 def interval(rows, top, base, boot=1000, seed=1222):
@@ -148,26 +105,3 @@ def split(games):
     order = list(dict.fromkeys(g[0] for g in games))
     a, b = int(len(order) * .5), int(len(order) * .7)
     return set(order[a:b]), set(order[b:])
-
-
-def main(db, search=False):
-    games, picks = load(sqlite3.connect(f"file:{db}?mode=ro", uri=True))
-    role = infer_roles(picks)
-    tune, test = split(games)
-    setting = (PLAYER_HALF_LIFE, ROLE_HALF_LIFE, PRIOR)
-    if search:  # about a minute
-        table = sorted(((rate(evaluate(games, picks, role, tune, s), 2), s)
-                        for s in itertools.product((45, 90, 180), (10, 20, 40), (5, 10, 20))), reverse=True)
-        setting = table[0][1]
-        print("best settings on the tuning slice:", table[:3])
-    rows = evaluate(games, picks, role, test, setting)
-    print(f"setting {setting}, newest {len(test)} series, {len(rows)} player-games")
-    print("share of picks that were among the three names shown for that player")
-    for name, sub in (("games 1-2", [r for r in rows if r[1] < 3]), ("games 3-5", [r for r in rows if r[1] > 2]), ("all", rows)):
-        lo, hi = interval(sub, lambda r: (r[2], 1), lambda r: (r[3], 1))
-        print(f"{name:10} n={len(sub):5} blend {rate(sub, 2):.3f}  role only {rate(sub, 3):.3f}  "
-              f"difference {rate(sub, 2) - rate(sub, 3):+.3f} [{lo:+.3f}, {hi:+.3f}]")
-
-
-if __name__ == "__main__":
-    main(sys.argv[1], "--search" in sys.argv)

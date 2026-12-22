@@ -4,31 +4,50 @@
 
 Preparation is done before a series. Fearless changes the board after every game: ten more champions are gone. A coach then has a few minutes to work out what each opposing player still has, and which of those picks to deal with. Two things help: the list of open champions per player, and the choice between a ban (one game) and a pick (rest of the series).
 
-## The estimate
+## The estimate (`pick_model.py`)
 
-For each opposing player and each champion:
+For each opposing player, every open champion gets a score, and the player's chances are exp(score) scaled to 100% over what is open. The five are added for the team. Champions picked earlier in the series, and the bans and picks entered for this game, are closed.
 
-    score = (own games, recent ones count more) + 20 x (share of the role's picks in all teams, last weeks count most)
+The score is a weighted sum of eleven signals:
 
-An own game 45 days old counts half; a role pick 10 days old counts half. Champions already picked in the series, and bans entered on the page, are removed. The rest is scaled to 100% for each player; this is the raw score. The five raw scores are added for the team, because some champions are played in two roles. Names are ordered by raw score. The percentages shown are read from two tables (below), so a player's numbers no longer add up to 100%.
+- the champion's share of the role's picks in all teams (a game 10 days old counts half)
+- how often teams picked it in that role **when it was open**, neither gone nor banned (5 and 20 days)
+- the same rate among the two teams and their opponents of the last 120 days
+- the player's own rate when it was open against the role's rate, his recent games, and all his games
+- how often each of the two teams bans it, and whether they banned it earlier in this series
 
-The data has no role column, and the roster order is not always top to support. Roles are inferred: start from the order, then let players who share champions vote. In 27 of 3,482 line-ups the result is not five different roles.
+There is one set of weights per stage (fewer than six bans, six to nine, ten), because a champion that is usually banned is a poor guess before the bans and a good one after them. A player who has picked leaves the list; a pick entered on the page is given to the player most likely to be on it.
 
-Of the three names at the top, the page suggests one to take: the one a player on our side has played most, recent games counting more, with at least three games and the last within 60 days. One, because the opponent can pick or ban the others before the next turn. The rest are marked as bans. A pick entered for the current game is given to the player most likely to be on it, and that player leaves the list. After ten bans the page stops suggesting bans. It says nothing about whether the pick is good in that draft.
+**Roles.** The data has no role column. Roles are inferred from line-ups of games before the series date: start from the listed order, then let players who share champions vote. A player with no earlier game takes the role his team-mates leave free; if several are free, the one at his place in the listed line-up. The line-up is taken as announced before the draft.
 
-## The check
+Of the three names at the top, the page suggests one to take: the one a player on our side has played most, with at least three games and the last within 60 days. It says nothing about whether the pick is good in that draft.
 
-The 728 valid series were put in date order. The three constants (45 days, 10 days, 20) were chosen on series 365 to 509 out of 27 combinations. Series 510 to 728 were then scored, 5,060 player-games. Every estimate uses only games from before the series, plus the picks already made in it. An earlier form of the estimate, with a fixed 30-day window, had been scored on the same later slice, so that slice was not completely unseen. Role inference uses the whole data set.
+## The check (`replay.py`)
 
-| Picks among the player's three names | Board | Role only | Difference, 95% interval |
+The 728 valid series are in date order. Signals and weights were chosen and fitted on series 101 to 509. Series 510 to 728 are played back action by action; two team drafts with an unusual record are left out. A test rewrites the later games and requires the shown names to stay the same.
+
+Every name shown counts. The table with intervals is in the README; the full output, for games 1-2 and 3-5, comes from `replay.py`.
+
+"Role only" ranks by the first signal alone. "Earlier" is the formula of the previous version (own recent games + 20 x role share), which scored 27.0% with six bans in, against 24.7% for role only and 31.0% now.
+
+The newest slice is not untouched: the earlier versions had been scored on it. The signals of this one were chosen without it. After its first run there, the hit rates were final; one change followed, a separate percentage curve for the phase in which they have started picking, because numbers there read 4 to 6 points high. That curve is also fitted on older series only.
+
+## What each part adds (`pick_model.py --parts`)
+
+Three rounds inside the older series: fit on everything before a cut, score the next hundred.
+
+| Names shown that were picked, series 201-509 | Before any ban | First six bans in | All ten bans in |
 |---|---|---|---|
-| Games 1-2 (3,720) | 46.2% | 45.1% | +1.1 points [0.0, +2.2] |
-| Games 3-5 (1,340) | 45.2% | 44.3% | +0.9 points [-0.9, +2.7] |
-| All (5,060) | 46.0% | 44.9% | +1.0 point [+0.1, +2.0] |
+| Full board | 22.7% | 33.5% | 23.2% |
+| Without the role's share of picks | 22.5% | 33.5% | 23.1% |
+| Without how often it is picked when open | 22.9% | 30.9% | 23.1% |
+| Without the teams around these two | 22.4% | 32.9% | 22.8% |
+| Without the player's own games | 21.9% | 32.3% | 22.2% |
+| Without bans by the two teams | 21.9% | 33.5% | 23.1% |
+| Role popularity only | 21.7% | 27.9% | 21.4% |
+| Earlier version | 21.6% | 28.2% | 22.5% |
 
-"Role only" is the same board without the player's own games. The interval resamples whole series.
-
-The three names at the top of the board, for a whole team: 29.0% were picked when not banned (role only 28.0%, interval of the difference -0.9 to +2.7 points), and 51.0% were picked or banned (role only 48.7%). For a coach: the gain from knowing the opponent is small, and a miss is common. In game 3 against LYON on 3 October 2026, the example that opens first, one of LYON's five picks was in the first three names after the real bans.
+The earlier version barely beat role popularity because both counted picks and ignored whether a champion could be picked. A champion that is banned in most games has few picks, so both ranked it low in the games where it was left open. Counting picks per open chance is the largest single gain. The player's own games add about one point. Most of the gain is therefore a better reading of all teams, and a smaller part is knowledge of this opponent.
 
 ## Likely first bans (`bans.py`)
 
@@ -50,50 +69,25 @@ In the all-team share a game 5 days old counts half. Champions already picked in
 
 ## Shown percentages (`calibrate.py`)
 
-Two rising curves turn a raw score into "how often this happened": one for a player's score, one for the team sum. Each is fitted on series 365 to 509, over champions not banned in that game, with the two states of the page (bans not yet entered, bans entered) put together. Points are pooled so that each rests on at least 200 cases and the curve never falls. Above the last point it is flat, so no player number exceeds 42% and no large number exceeds 41%.
+The model's own chances run too high at the top (above 40% they came true about 38% of the time with six bans in). The page reads them through a rising curve per phase, fitted on series 201 to 509, where each series was predicted with weights from earlier series. Points are pooled so that each rests on at least 400 names. The curve changes the number, not the order.
 
-Checked on series 510 to 728, one table for both states fits one of them better than the other. "Gap" is what happened minus what was shown; a star means the 95% interval leaves out zero.
+On the newest 219 series, large numbers (shown / picked / cases; a star means the 95% interval of the gap leaves out zero):
 
-| Large number, first three | Before a ban: shown / picked / cases | Bans entered: shown / picked / cases |
-|---|---|---|
-| 15-20% | 17.9 / 23.8 / 84 | 19.2 / 50.0 / 2 |
-| 20-25% | 23.2 / 24.0 / 471 | 23.6 / 20.2 / 193 |
-| 25-30% | 27.5 / 25.5 / 565 | 27.7 / 24.1 / 555 * |
-| 30-35% | 32.2 / 33.7 / 655 | 32.6 / 28.9 / 989 * |
-| 35-40% | 37.0 / 32.2 / 245 | 37.2 / 32.5 / 717 * |
-| 40% and up | 40.6 / 40.3 / 77 | 40.6 / 34.7 / 580 * |
+| | Before any ban | First six bans in | Picking | All ten bans in |
+|---|---|---|---|---|
+| 0-10% | 9.8 / 30.0 / 10 * | 7.0 / 25.0 / 36 * | 5.1 / 20.5 / 83 * | 8.9 / 26.5 / 34 * |
+| 10-15% | 11.0 / 18.8 / 32 * | 13.9 / 0.0 / 9 * | 13.5 / 13.3 / 143 | 13.7 / 11.4 / 140 |
+| 15-20% | 18.7 / 18.4 / 467 | 18.1 / 18.2 / 33 | 18.2 / 17.8 / 1,375 | 17.8 / 17.1 / 797 |
+| 20-25% | 22.4 / 20.4 / 1,650 * | 23.2 / 17.2 / 174 | 23.3 / 20.7 / 1,825 * | 22.7 / 16.8 / 804 * |
+| 25-30% | 26.3 / 25.0 / 871 | 27.8 / 25.8 / 562 | 27.4 / 28.2 / 1,885 | 27.2 / 23.8 / 1,255 * |
+| 30-35% | - | 32.1 / 31.9 / 1,222 | 31.5 / 32.2 / 749 | - |
+| 35-40% | - | 37.4 / 36.0 / 994 | - | - |
 
-| One player, any open champion | Before a ban | Bans entered |
-|---|---|---|
-| 0-5% | 0.5 / 0.7 / 192,240 * | 0.5 / 0.6 / 187,190 * |
-| 5-10% | 7.4 / 9.1 / 8,409 * | 7.4 / 6.6 / 8,512 * |
-| 10-15% | 12.5 / 13.9 / 5,228 * | 12.5 / 10.2 / 5,524 * |
-| 15-20% | 17.5 / 18.4 / 4,112 | 17.5 / 14.5 / 4,604 * |
-| 20-25% | 22.6 / 22.9 / 2,617 | 22.6 / 17.5 / 3,550 * |
-| 25-30% | 27.7 / 24.5 / 1,757 * | 27.9 / 21.6 / 3,050 * |
-| 30-35% | 32.6 / 34.1 / 642 | 32.7 / 27.2 / 1,370 * |
-| 35-40% | 37.3 / 30.8 / 295 * | 37.4 / 29.2 / 886 * |
-| 40% and up | 41.3 / 40.4 / 114 | 41.6 / 34.3 / 728 * |
-
-Without the tables, a player's score with bans entered was close up to 35% (33.8 shown, 33.0 picked) and far off above 40% (46.4 shown, 32.0 picked, 175 cases); before a ban, scores from 10% to 30% were 4 to 8 points low, and large numbers 3 to 13 points off, mostly low. So the tables help the view a coach sees first and the highest numbers, and make the middle of the bans-entered view worse.
-
-### One table or two (`calibrate.py --choose`)
-
-A table per state was tried after the newest series had been seen once. The decision used only series 365 to 509: each form was fitted on the first 72 series in date order and compared on the next 73. The rule, written before the run: two tables replace one only if, for the large numbers (first three) and for a player's three names, with both states added up, both the Brier score and the case-weighted mean of the gap per band are lower. A player's state may stay uncorrected if that is lower on both.
-
-| Brier / mean band gap, series 437-509 | No table | One table | Two tables |
-|---|---|---|---|
-| Large numbers, before a ban (914) | 0.25952 / 16.63% | 0.24197 / 9.89% | 0.23780 / 7.65% |
-| Large numbers, bans entered (1,386) | 0.23411 / 9.06% | 0.22725 / 5.24% | 0.23004 / 7.51% |
-| Large numbers, both | 0.24421 / 12.07% | 0.23310 / 7.09% | 0.23313 / 7.57% |
-| Player's three names, before a ban (4,844) | 0.18940 / 9.37% | 0.18177 / 4.31% | 0.18040 / 2.78% |
-| Player's three names, bans entered (6,930) | 0.16488 / 3.97% | 0.16415 / 3.45% | 0.16358 / 1.98% |
-| Player's three names, both | 0.17497 / 6.19% | 0.17140 / 3.80% | 0.17050 / 2.31% |
-
-Two tables were better for players and not for the large numbers, so one table stays. No correction was never the best for a player. The newest series were not scored again.
+With one to five bans entered the page uses the "before any ban" curve, which was not checked separately.
 
 ## What was wrong on the way
 
+- The percentages were first checked without the names that were banned afterwards, and with roles inferred from all games, later ones included. Before a ban, the 30-35% band was reported as 34% correct; over every name shown it was 23%.
 - The first version took each player's role from the roster order. The role list then looked far worse than it is (15%), and the board looked like a large improvement. Some teams are listed in another order; after inferring roles the role list reached 44%.
 - A tester found that going back a game erased the picks entered by hand, that Enter in game 1 stored a pick under game 0, and that the advice said "you can pick it" for 62 of 75 names. Entries are now kept per game, and the page names one champion to take.
 - The first window, 30 days, left players such as Team Liquid's with no games before their late-season series, so the board was only the role list. Older games now count with a falling weight.

@@ -71,8 +71,9 @@ def make(path: str, seed: int = 7) -> None:
                     taken.add(c)
                     picks[t].append((r, c))
             order = [(t, "ban", c) for x, y in zip(bans[a][:3], bans[b][:3]) for t, c in ((a, x), (b, y))]
-            order += [(t, "pick", c) for pair in zip(picks[a], picks[b]) for t, (_, c) in zip((a, b), pair)]
-            order += [(t, "ban", c) for x, y in zip(bans[a][3:], bans[b][3:]) for t, c in ((a, x), (b, y))]
+            turns = [(t, "pick", c) for pair in zip(picks[a], picks[b]) for t, (_, c) in zip((a, b), pair)]
+            late_bans = [(t, "ban", c) for x, y in zip(bans[a][3:], bans[b][3:]) for t, c in ((a, x), (b, y))]
+            order += turns[:6] + late_bans + turns[6:]  # six bans, six picks, four bans, four picks
             for t, kind, c in order:
                 seq += 1
                 con.execute("INSERT INTO draft VALUES(?,?,?,?,?)", (g, seq, ids[t], kind, c))

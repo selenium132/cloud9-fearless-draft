@@ -17,83 +17,98 @@ from pathlib import Path
 from typing import Any
 
 import bans
-import calibrate
 import next_pick as np
+import pick_model as pm
+import replay
 
 HERE = Path(__file__).resolve().parent
-KEEP = 60  # role champions kept per role
 
 
-def side(five, before, role, by_player, names):
-    """The five players of one team as they stood before a date."""
-    rows = []
-    for pid in sorted(five, key=lambda p: role[p]):
-        past = [(d, c) for d, c in by_player[pid] if d < before]
-        count = collections.Counter(c for _, c in past)
-        last = {c: d.isoformat() for d, c in past}  # rows are in date order, so the latest date stays
-        weight = np.weigh(past, before, np.PLAYER_HALF_LIFE)
-        rows.append({"name": names[pid], "role": role[pid], "games": len(past),
-                     "own": {c: [round(w, 3), count[c], last[c]] for c, w in weight.most_common()}})
+def side(past, five, us, them):
+    """The five players of one team as they stood before a date, in role order. us, them: seen from the other side."""
+    seat, signals = past.signals(five, us, them)
+    weights, rows = pm.load("weights"), []
+    fixed = {stage: pm.fixed_scores(signals, weights[stage]) for stage in pm.STAGES}
+    for i in sorted(range(5), key=lambda k: seat[k]):
+        pid, name = five[i][:2]
+        games = past.own[pid]
+        count, last, weight = collections.Counter(), {}, collections.Counter()
+        for _, age, champ in games:  # in date order, so the latest date stays
+            count[champ] += 1
+            weight[champ] += .5 ** (age / 45)
+            last[champ] = (past.before - dt.timedelta(days=age)).isoformat()
+        rows.append({"name": name, "role": seat[i], "games": len(games),
+                     "own": {c: [round(w, 3), count[c], last[c]] for c, w in weight.most_common()},
+                     "fixed": [[round(fixed[stage][i][c], 3) for c in past.data.champions] for stage in pm.STAGES]})
     return rows
 
 
-def matchup(con, ctx, us, them, before, played):
-    games, picks, role, by_player, by_role, names, first, ban_rows = ctx
+def matchup(data, ban_data, us, them, before, played):
+    first, ban_rows = ban_data
 
-    def five(side_team):
-        if played:
-            return [p for p, _, _ in picks[played[0][1], side_team]]
-        mine = [game for game in games if side_team in game[4:] and len(picks[game[1], side_team]) == 5]
-        return [p for p, _, _ in picks[mine[-1][1], side_team]]
+    def five(team):
+        games = played or [g for g in data.games if team in g[4:] and len(data.picks[g[1], team]) == 5][-1:]
+        return data.picks[games[0][1], team]
 
-    meta = []
-    for r in range(5):
-        weight = np.weigh(by_role[r], before, np.ROLE_HALF_LIFE)
-        total = sum(weight.values())
-        meta.append({c: round(w / total, 5) for c, w in weight.most_common(KEEP)})
+    past = pm.Past(data, before)
+    theirs, ours = side(past, five(them), us, them), side(past, five(us), them, us)
+
+    def in_row_order(team, picks):
+        """This game's champions in the order of the players on the page; a substitute takes the empty place."""
+        seat, champ = np.line_up(five(team), past.role), {pid: c for pid, _, c in picks}
+        order = [five(team)[k][0] for k in sorted(range(5), key=lambda k: seat[five(team)[k][0]])]
+        spare = [c for pid, c in champ.items() if pid not in order]
+        return [champ[pid] if pid in champ else spare.pop(0) for pid in order]
+
     record = []
     for g in played:
-        entry = {"us": [c for _, _, c in sorted(picks[g[1], us], key=lambda x: role[x[0]])],
-                 "them": [c for _, _, c in sorted(picks[g[1], them], key=lambda x: role[x[0]])]}
-        for key, team in (("usBans", us), ("themBans", them)):
-            entry[key] = [c for (c,) in con.execute("SELECT character FROM draft WHERE game_id=? AND team_id=? "
-                                                    "AND action='ban' ORDER BY seq", (g[1], team))]
+        entry = {}
+        for key, team in (("us", us), ("them", them)):
+            entry[key] = in_row_order(team, data.picks[g[1], team])
+            entry[key + "Bans"] = data.bans(g[1], team)
         record.append(entry)
-    their_games, their_bans = bans.team_bans(games, first, them, before)
-    return {"date": before.isoformat() if played else "", "asof": before.isoformat(), "them": side(five(them), before, role, by_player, names),
-            "us": side(five(us), before, role, by_player, names), "meta": meta,
+    their_games, their_bans = bans.team_bans(data.games, first, them, before)
+    return {"date": before.isoformat() if played else "", "asof": before.isoformat(), "them": theirs, "us": ours,
+            "share": [{c: round(v, 4) for c, v in row.items()} for row in past.share],
+            "open": [{c: round(v, 3) for c, v in row.items() if v >= .0005} for row in past.open[20]],
             "theirBans": {"games": their_games, "bans": dict(sorted(their_bans.items()))},
             "banShare": {c: round(v, 6) for c, v in sorted(bans.all_bans(ban_rows, before, bans.BAN_HALF_LIFE).items())},
             "record": record}
 
 
 def collect(con, us, last=8, upcoming=None) -> dict[str, Any]:
-    games, picks = np.load(con)
-    role = np.infer_roles(picks)
-    by_player, by_role = np.history(games, picks, role)
-    names = {pid: name for five in picks.values() for pid, name, _ in five}
+    data = pm.Data(con)
     first = bans.first_bans(con)
-    ctx = (games, picks, role, by_player, by_role, names, first, bans.dated_bans(games, first))
+    ban_data = first, bans.dated_bans(data.games, first)
     team_name = {}
     for a, an, b, bn in con.execute("SELECT team1_id, team1_name, team2_id, team2_name FROM games ORDER BY started_at"):
         team_name[a], team_name[b] = an, bn
-    series = collections.defaultdict(list)
-    for g in games:
-        if us in g[4:]:
-            series[g[0]].append(g)
     out = []
     if upcoming:
-        before = np.day(games[-1][3]) + dt.timedelta(days=1)
-        out.append({"opponent": team_name[upcoming], **matchup(con, ctx, us, upcoming, before, [])})
-    for sid in sorted(series, key=lambda s: series[s][0][3], reverse=True)[:last]:
-        played = sorted(series[sid], key=lambda game: game[2])
+        before = np.day(data.games[-1][3]) + dt.timedelta(days=1)
+        out.append({"opponent": team_name[upcoming], **matchup(data, ban_data, us, upcoming, before, [])})
+    ours = [played for played in data.series.values() if us in played[0][4:]]
+    for played in sorted(ours, key=lambda p: p[0][3], reverse=True)[:last]:
         them = next(t for t in played[0][4:] if t != us)
-        if all(len(picks[g[1], t]) == 5 for g in played for t in (us, them)):
-            out.append({"opponent": team_name[them], **matchup(con, ctx, us, them, np.day(played[0][3]), played)})
+        if all(len(data.picks[g[1], t]) == 5 for g in played for t in (us, them)):
+            out.append({"opponent": team_name[them], **matchup(data, ban_data, us, them, np.day(played[0][3]), played)})
     if not out:
         raise SystemExit(f"no series with full line-ups for team {us}")
-    cal = calibrate.tables(games, picks, role, calibrate.banned_by_game(con))
-    return {"us": team_name[us], "prior": np.PRIOR, "banPrior": bans.BAN_PRIOR, "cal": cal, "matchups": out}
+    weights = pm.load("weights")
+    return {"us": team_name[us], "champions": data.champions, "banPrior": bans.BAN_PRIOR, "curves": pm.load("curves"),
+            "series": [[weights[stage][name] for name in pm.SERIES_SIGNALS] for stage in pm.STAGES],
+            "track": track(), "matchups": out}
+
+
+def track():
+    """phase -> what the page says about its own record, from replay_result.json."""
+    saved = json.loads(replay.RESULT.read_text(encoding="utf-8"))
+    out = {"series": saved["series"], "row": saved["hits"]["all games/six"]["board_player"]}
+    for phase in pm.PHASES:
+        out[phase] = {key: {"n": r["shown"], "board": round(r["board"], 4), "role": round(r["role"], 4),
+                            "gap": [round(x, 4) for x in r["over_role"]]}
+                      for key, r in (("all", saved["hits"][f"all games/{phase}"]), ("late", saved["hits"][f"games 3-5/{phase}"]))}
+    return out
 
 
 def render(data, credit=""):
