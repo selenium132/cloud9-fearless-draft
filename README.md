@@ -93,7 +93,7 @@ In PyCharm the replay is in the run configurations: "Replay drafts in order (mad
 
 - `brief/coach_brief.py`: a printed summary of one opponent's bans and picks. [Example with made-up teams](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/brief_madeup.html).
 - `web/`: the first version, a pool counter and series planner.
-- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used. The board was inspected, fixed, tested and debugged in PyCharm ([session record](inspection_results/2026-12-22_ide/SUMMARY.md)), and the replay and the board tests were run there ([record](inspection_results/2026-12-22_replay/SUMMARY.md)).
+- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used. The board was inspected, fixed, tested and debugged in PyCharm ([session record](inspection_results/2026-12-22_ide/SUMMARY.md)), and the replay and the board tests were run there ([record](inspection_results/2026-12-22_replay/SUMMARY.md)). A syntax error in the newest file was found and fixed there ([record](inspection_results/2026-12-22_next_game/SUMMARY.md)).
 
 ## Data and license
 

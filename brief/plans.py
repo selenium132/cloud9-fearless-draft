@@ -88,8 +88,8 @@ def check(data, series_ids):
                     continue
                 for f, a, b in zip(fives, (us, them), (them, us)):
                     if (b, *f_ids(f)) not in cache:
-                        cache[b, *f_ids(f)] = pm.fixed_scores(past.signals(f, a, b)[1], weights["before"]), strong(past, f, ())
-                fixed, good = zip(*(cache[t, *f_ids(f)] for t, f in zip((them, us), fives)))
+                        cache[(b, *f_ids(f))] = pm.fixed_scores(past.signals(f, a, b)[1], weights["before"]), strong(past, f, ())
+                fixed, good = zip(*(cache[(t, *f_ids(f))] for t, f in zip((them, us), fives)))
 
                 def with_bans(side, extra=()):
                     own, other = ((them, us), (us, them))[side]
