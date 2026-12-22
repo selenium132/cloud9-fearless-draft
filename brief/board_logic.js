@@ -56,6 +56,17 @@ export function chance(points, value) {
   return y0;
 }
 
+// Has the draft been entered in the official order? log = [[action, side]] as entered. Three bans a side, picks
+// A BB AA B, two bans a side, picks B AA B: the replay knows no other order. Order inside a round of bans is free.
+export function official(log) {
+  const kinds = [...Array(6).fill("ban"), ...Array(6).fill("pick"), ...Array(4).fill("ban"), ...Array(4).fill("pick")];
+  if (log.length > 20 || log.some(([a], i) => a !== kinds[i])) return false;
+  const count = (action, side, from, to) => log.slice(from, to).filter(([a, t]) => a === action && t === side).length;
+  if (["t", "u"].some(t => count("ban", t, 0, 6) > 3 || count("ban", t, 12, 16) > 2)) return false;
+  const picks = "ABBAABBAAB".slice(0, log.filter(([a]) => a === "pick").length);
+  return ["t", "u"].some(a => count("pick", a, 0, 20) === [...picks].filter(x => x === "A").length);
+}
+
 // Champions a team is likely to ban first: bans.mix() in Python. record = {games, bans: champion -> games},
 // share = all teams' recent first bans.
 export function firstBans(record, share, prior, closed, k = 5) {
@@ -99,4 +110,55 @@ export function seats(five, champions) {
     if (best >= 0) taken.add(best);
   }
   return taken;
+}
+
+// Repeatable noise for ahead(): one value per run, player and champion.
+export function gumbels(size, seed = 1222) {
+  const out = new Float32Array(size);
+  let a = seed;
+  for (let i = 0; i < size; i++) {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    out[i] = -Math.log(-Math.log(((t ^ t >>> 14) >>> 0) / 4294967296 * .999998 + 1e-6));
+  }
+  return out;
+}
+
+// Play the rest of this game's picks many times and look at the next game: plans.ahead() in Python.
+// teams = [theirs, ours], each {now, next, seated}: the five players' scores for this game (as from scores())
+// and for the next one before its bans. closed: not pickable now. locked: gone for the series so far.
+// The noise is the same for every plan, so a difference between two plans is not chance.
+// Later bans of this game are not played.
+export function ahead(teams, champions, closed, locked, noise) {
+  const C = champions.length, runs = noise.length / (10 * C) | 0;
+  const table = five => five.map(p => Float64Array.from(champions, c => p.has(c) ? p.get(c) : -Infinity));
+  const now = teams.map(t => table(t.now)), next = table(teams[0].next);
+  const shut = Uint8Array.from(champions, c => closed.has(c)), lock = Uint8Array.from(champions, c => locked.has(c));
+  const used = new Float64Array(C), theirs = new Float64Array(C), raw = new Float64Array(C);
+  for (let r = 0; r < runs; r++) {
+    const out = shut.slice(), gone = lock.slice();
+    for (let turn = 0; turn < 10; turn++) {
+      const side = (turn + r) % 2, i = ((turn >> 1) + r) % 5;
+      if (teams[side].seated.has(i)) continue;
+      const row = now[side][i], at = (r * 10 + side * 5 + i) * C;
+      let best = -1, top = -Infinity;
+      for (let c = 0; c < C; c++) if (!out[c] && row[c] + noise[at + c] > top) { top = row[c] + noise[at + c]; best = c; }
+      if (best >= 0) out[best] = gone[best] = 1;
+    }
+    for (let c = 0; c < C; c++) used[c] += gone[c];
+    for (const row of next) {
+      let top = -Infinity, sum = 0;
+      for (let c = 0; c < C; c++) if (!gone[c] && row[c] > top) top = row[c];
+      for (let c = 0; c < C; c++) sum += raw[c] = gone[c] ? 0 : Math.exp(row[c] - top);
+      for (let c = 0; c < C; c++) theirs[c] += raw[c] / sum / runs;
+    }
+  }
+  return { open: new Map(champions.map((c, k) => [c, 1 - used[k] / runs])), theirs: new Map(champions.map((c, k) => [c, theirs[k]])) };
+}
+
+// A player's strong champions that are not gone: at least MIN_OWN games, the last inside RECENT days, most played lately first.
+export function strong(player, asof, locked) {
+  return Object.entries(player.own).filter(([c, v]) => !locked.has(c) && v[1] >= MIN_OWN && (new Date(asof) - new Date(v[2])) / 864e5 <= RECENT)
+    .sort((a, b) => b[1][0] - a[1][0]).map(([c, v]) => ({ c, n: v[1] }));
 }

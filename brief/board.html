@@ -31,8 +31,17 @@ h2{font-size:20px;margin:0 0 8px}
 .pick .c{font-size:23px;font-weight:700;border:0;padding:0;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .pick p{margin:2px 0 0}
 .pick .do{color:var(--us);font-weight:700}
-.banned{margin:10px 0 0;color:var(--soft)}
-.banned button{margin:0 6px 6px 0;padding:4px 10px}.banned [data-unban]{text-decoration:line-through}
+.pick .acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}.acts button{padding:6px 10px}
+.enter{border:1px solid var(--ink);border-radius:3px;padding:12px 14px;margin-bottom:22px}.enter p{margin:0 0 8px}.enter form{margin:0}
+.log{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.log:empty{display:none}
+.log button{flex:none;padding:3px 9px;font-size:15px;border-color:var(--line)}.log .ban{text-decoration:line-through}
+.log .t{border-left:4px solid var(--them)}.log .u{border-left:4px solid var(--us)}
+#plan{border-top:3px solid var(--ink);padding-top:16px}#plan h2{font-size:25px}#plan>p{max-width:900px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.plans{table-layout:fixed}.plans th:first-child{width:24%}.plans td,.plans th{vertical-align:top}.plans thead th{color:var(--ink);font-weight:700;font-size:19px}
+.plans tbody th small{display:block;font-weight:400;color:var(--soft);font-size:15px}
+.plans span{display:inline-block;margin:0 14px 2px 0;white-space:nowrap}.plans .hot{font-weight:700;color:var(--us)}.plans .off{color:var(--soft);text-decoration:line-through}
+#plan .note{color:var(--soft);font-size:15px}
 [hidden]{display:none!important}.m{display:none}
 aside{background:var(--tint);padding:18px 20px;min-height:330px}
 aside h2{font-size:23px}
@@ -60,11 +69,14 @@ footer p{margin:0 0 8px;max-width:900px}
 .bar i{grid-area:b;height:16px;display:block}.bar span{grid-area:l}.bar b{grid-area:v}.bar .a{background:var(--them)}.bar .b{background:#969da6}
 @media(max-width:820px){
  .main,.two{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 16px}h1{font-size:27px}aside{margin-top:20px;min-height:0}
- .pick{grid-template-columns:66px minmax(0,1fr)}.pick .n{font-size:26px}.pick>button:last-child{grid-column:2;justify-self:start;margin-top:6px}
+ .pick{grid-template-columns:66px minmax(0,1fr)}.pick .n{font-size:26px}.pick .acts{grid-column:1/-1;flex-direction:row;margin-top:5px}.acts button{flex:1;padding:6px 2px;font-size:15px;white-space:nowrap}
+ .pick+aside{margin:0 0 14px}.enter{padding:10px 12px;margin-bottom:16px}.enter form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.enter input{grid-column:1/-1;width:100%}.enter select:not([hidden])~button{order:1}.enter select{grid-column:1/-1}.enter form button{padding:9px 2px;font-size:15px;white-space:nowrap}
+ .enter p{font-size:15px}#decide{font-size:21px;margin-bottom:6px}.pick{padding:9px 0;gap:2px 12px}.pick .do{display:none}.pick .n small{font-size:12px}.pick p{font-size:15px}.pick .c{font-size:21px}
+ .plans tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;border-top:1px solid var(--line);padding:9px 0}.plans thead tr{border:0}.plans thead th:first-child{display:none}.plans td,.plans th{border:0;padding:0}.plans tbody th{grid-column:1/-1;width:auto!important}.plans tbody th small{display:inline;margin-left:6px}.plans span{display:block;margin:0}
  .five thead{display:none}.m{display:inline}.main{margin-bottom:28px}.five tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid var(--line);padding:9px 0}
  .five th,.five td{border:0;padding:0}.five th,.five td.g{grid-column:1/-1}td button{font-size:15px;padding:6px 5px}td button b{float:none;display:block;padding:0}
 }
-@media print{button.x,form,.games,aside{display:none}}
+@media print{button.x,.enter,.acts,.tabs,.games,aside{display:none}}
 </style>
 </head>
 <body>
@@ -76,20 +88,24 @@ footer p{margin:0 0 8px;max-width:900px}
 <main class="wrap">
 <h1 id="title"></h1>
 <p class="sub" id="sub"></p>
+<section class="enter"><p id="count" aria-live="polite"></p>
+<form id="add"><input id="champ" list="names" aria-label="Champion to enter" placeholder="Type a champion" autocomplete="off"><datalist id="names"></datalist><select id="inGame" aria-label="Game of this pick"></select><button value="t">They pick</button><button value="u">We pick</button><button value="banT">They ban</button><button value="banU">We ban</button></form>
+<div class="log" id="log"></div></section>
 <div class="main">
-<section aria-live="polite"><h2 id="decide"></h2><div id="top"></div><p class="banned" id="banned"></p>
+<section aria-live="polite"><h2 id="decide"></h2><div id="top"></div>
 <div id="track"></div>
 <button class="x" id="copy" type="button">Copy this plan as text</button></section>
 <aside id="why" aria-live="polite"></aside>
 </div>
+<section id="plan"></section>
 <section><h2 id="fiveTitle"></h2><table class="five"><thead><tr><th>Player</th><th>Past games on champions now gone</th><th colspan="3">Most likely picks that are still open</th></tr></thead><tbody id="five"></tbody></table></section>
 <div class="two">
 <section><h2>Gone for the series</h2><div class="gone" id="gone"></div>
-<form id="add"><input id="champ" list="names" aria-label="Champion to enter" placeholder="Type a champion"><datalist id="names"></datalist><select id="inGame" aria-label="Game of this pick"></select><button value="t">They picked it</button><button value="u">We picked it</button><button value="banT">They banned it</button><button value="banU">We banned it</button><button type="button" id="reset"></button></form></section>
+<button type="button" id="reset"></button></section>
 <section class="answer"><h2 id="checkTitle"></h2><div id="check"></div></section>
 </div>
 <section><h2 id="bansTitle"></h2><p id="bans"></p></section>
-<footer><p>A large percentage is the chance that one of their five picks the champion in this game; in a player's row, that this player does. If it is banned or taken first, that counts as not picked. It is not the chance to win. With all ten bans in, percentages above 20% have read 3 to 5 points high.</p>
+<footer><p>A large percentage is the chance that one of their five picks the champion in this game; in a player's row, that this player does. If it is banned or taken first, that counts as not picked. It is not the chance to win. With all ten bans in, percentages above 20% have read 2 to 5 points high.</p>
 <p><!--CREDIT--></p></footer>
 </main>
 <script>

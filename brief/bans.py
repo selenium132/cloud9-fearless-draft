@@ -58,13 +58,8 @@ def top(scores, locked, k=SHOWN):
     return np.top_open(scores, locked, k)
 
 
-def old_list(count, locked):
-    """The list the page showed before 12/22: the team's eight most common, minus the closed ones."""
-    return [c for c, _ in count.most_common(8) if c not in locked][:SHOWN]
-
-
 def evaluate(games, picks, first, series_ids, half_life, prior):
-    """One row per team-game: (series, game number, hits of old list, hits of all-team list,
+    """One row per team-game: (series, game number, hits of the team's own list, hits of all-team list,
     hits of mixed list, bans to find)."""
     rows = dated_bans(games, first)
     series = collections.defaultdict(list)
@@ -81,7 +76,7 @@ def evaluate(games, picks, first, series_ids, half_life, prior):
             for team in teams:
                 real = first.get((game, team), [])
                 if real:
-                    lists = (old_list(count[team], locked), top(share, locked), top(mix(count[team], share, prior), locked))
+                    lists = (top(count[team], locked), top(share, locked), top(mix(count[team], share, prior), locked))
                     out.append((sid, number, *(sum(c in names for c in real) for names in lists), len(real)))
             locked |= {c for team in teams for _, _, c in picks[game, team]}
     return out

@@ -22,6 +22,7 @@ import pick_model as pm
 import replay
 
 HERE = Path(__file__).resolve().parent
+PLANS = HERE / "plans_result.json"  # written by plans.py --save; read here without numpy
 
 
 def side(past, five, us, them):
@@ -97,7 +98,7 @@ def collect(con, us, last=8, upcoming=None) -> dict[str, Any]:
     weights = pm.load("weights")
     return {"us": team_name[us], "champions": data.champions, "banPrior": bans.BAN_PRIOR, "curves": pm.load("curves"),
             "series": [[weights[stage][name] for name in pm.SERIES_SIGNALS] for stage in pm.STAGES],
-            "track": track(), "matchups": out}
+            "track": track(), "plans": json.loads(PLANS.read_text(encoding="utf-8")), "matchups": out}
 
 
 def track():
@@ -107,7 +108,8 @@ def track():
     for phase in pm.PHASES:
         out[phase] = {key: {"n": r["shown"], "board": round(r["board"], 4), "role": round(r["role"], 4), "open": round(r["open"], 4),
                             "gap": [round(x, 4) for x in r["over_role"]], "gapOpen": [round(x, 4) for x in r["over_open"]]}
-                      for key, r in (("all", saved["hits"][f"all games/{phase}"]), ("late", saved["hits"][f"games 3-5/{phase}"]))}
+                      for key, games in (("all", "all games"), ("early", "games 1-2"), ("late", "games 3-5"))
+                      for r in [saved["hits"][f"{games}/{phase}"]]}
     return out
 
 

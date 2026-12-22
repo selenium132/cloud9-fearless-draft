@@ -28,7 +28,7 @@ PARTS = {
     "what the role plays, by date": ("role_share",),
     "how often it is picked when open": ("open_5", "open_20"),
     "the teams around these two": ("league",),
-    "the player's own games": ("player_open", "player_recent", "player_all"),
+    "the player's own games": ("player_open", "player_recent", "player_all", "player_long"),
     "bans by the two teams": ("they_ban", "we_ban") + SERIES_SIGNALS,
 }
 SIGNALS = tuple(name for names in PARTS.values() for name in names)
@@ -148,17 +148,24 @@ class Past:
         return {c: banned[c] / (total - chance[c] + 1) for c in self.champions}
 
     def player(self, pid, base):
-        """champion -> (picks per open chance against the role's, recent games, all games), as logs."""
+        """champion -> (picks per open chance against the role's, recent games, all games, the first one over
+        a longer time), as logs. Half-lives: 45 days, 45, 1000, 150."""
         recent, ever, shut, total = collections.Counter(), collections.Counter(), collections.Counter(), 0.0
+        long, long_shut, long_total = collections.Counter(), collections.Counter(), 0.0
         for game, age, champ in self.own[pid]:
             w = .5 ** (age / 45)
+            slow = .5 ** (age / 150)
             total += w
+            long_total += slow
             recent[champ] += w
+            long[champ] += slow
             ever[champ] += .5 ** (age / 1000)
             for c in self.shut[game]:
                 shut[c] += w
+                long_shut[c] += slow
         return {c: (math.log((recent[c] + 10 * base[c]) / (total - shut[c] + 10) / base[c]),
-                    math.log(1 + recent[c]), math.log(1 + ever[c])) for c in self.champions}
+                    math.log(1 + recent[c]), math.log(1 + ever[c]),
+                    math.log((long[c] + 10 * base[c]) / (long_total - long_shut[c] + 10) / base[c])) for c in self.champions}
 
     def signals(self, five, us, them):
         """(roles, [player][champion] -> signals that stay fixed during a series, in SIGNALS order)."""

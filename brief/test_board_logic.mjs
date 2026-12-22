@@ -1,6 +1,6 @@
 // The board's functions on their own, with made-up players. Run: node test_board_logic.mjs
 import assert from "node:assert/strict";
-import {board, chance, firstBans, goneGames, phase, scores, seats, shares, stage, toTake} from "./board_logic.js";
+import {ahead, board, chance, firstBans, goneGames, gumbels, official, phase, scores, seats, shares, stage, strong, toTake} from "./board_logic.js";
 
 const champions = ["A", "B", "C"], rows = [[1, 0, -9], [-9, -9, 2]];
 const player = (role, own) => ({role, name: "P" + role, games: 9, own, fixed: [rows[role], rows[role], rows[role]]});
@@ -38,5 +38,29 @@ assert.equal(chance([[.2, .4]], .9), .4);
 
 // the team's own bans and what all teams ban are mixed; closed champions leave
 assert.deepEqual(firstBans({games: 2, bans: {A: 2}}, {B: .9, C: .1}, 10, new Set(["C"])).map(x => [x.c, x.n]), [["B", 0], ["A", 2]]);
+
+// the replay knows the official order only: a pick before the bans, or a third ban round, is not it
+const bansIn = [..."ututut"].map(t => ["ban", t]), pickOrder = s => [...s].map(t => ["pick", t]);
+assert.ok(official([]) && official(bansIn) && official([...bansIn, ...pickOrder("uttuut")]));
+assert.ok(official([...bansIn, ...pickOrder("uttuut"), ...[..."tutu"].map(t => ["ban", t]), ...pickOrder("tuut")]));
+assert.ok(!official([["pick", "t"], ...bansIn]));
+assert.ok(!official([..."uuuu"].map(t => ["ban", t])));
+assert.ok(!official([...bansIn, ...pickOrder("ttt")]));
+assert.ok(!official([...bansIn, ...pickOrder("ut"), ["ban", "t"]]));
+
+// taking a champion closes it for the next game, banning it does not
+const noise = gumbels(200 * 10 * champions.length), nobody = new Set();
+const side = {now: plain, next: plain, seated: new Set([0, 1, 2, 3, 4])};
+const taken = ahead([side, side], champions, new Set(["A"]), new Set(["A"]), noise);
+const bannedNow = ahead([side, side], champions, new Set(["A"]), nobody, noise);
+assert.equal(taken.open.get("A"), 0);
+assert.equal(taken.theirs.get("A"), 0);
+assert.equal(bannedNow.open.get("A"), 1);
+assert.ok(bannedNow.theirs.get("A") > .5);
+assert.ok(Math.abs(noise.reduce((a, b) => a + b, 0) / noise.length - .577) < .05);
+
+// strong champions: three games, the last within 60 days, not gone
+assert.deepEqual(strong(five[0], "2026-01-09", new Set(["A"])), [{c: "B", n: 3}]);
+assert.deepEqual(strong(five[0], "2026-06-01", nobody), []);
 
 console.log("ok board_logic");

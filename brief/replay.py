@@ -66,10 +66,11 @@ def look(five, scores, closed, theirs, real):
     chance = pm.board(scores, closed, seated)
     names = [(c, chance[c]) for c in np.top_open(chance, closed)]
     players = []
-    for i, (pid, _, champ) in enumerate(five):
-        if champ in real:  # this player really has not picked yet
-            own = pm.shares(scores[i], closed) if i not in seated else {}
-            players.append([(own[c], c == champ) for c in np.top_open(own, closed)])
+    for i, (_, _, champ) in enumerate(five):
+        # A row is empty when the page thinks this player has picked. That can be wrong both ways, so keep
+        # whether he really has a pick left beside what the row shows.
+        own = pm.shares(scores[i], closed) if i not in seated else {}
+        players.append((champ in real, [(own[c], c == champ and c in real) for c in np.top_open(own, closed)]))
     return names, players
 
 
@@ -132,7 +133,7 @@ def compare(rows, moment, games=(1, 5)):
     out = {"drafts": len(keep["board"]), "shown": sum(len(r.names) for r in keep["board"])}
     for name, v in keep.items():
         out[name] = sum(map(hits, v)) / max(1, sum(len(r.names) for r in v))
-        line = [any(hit for _, hit in p) for r in v for p in r.players]
+        line = [any(hit for _, hit in p) for r in v for waiting, p in r.players if waiting]
         out[name + "_player"] = sum(line) / max(1, len(line))
     for other in ("role", "open", "earlier"):
         pairs = [(a.series, hits(a), len(a.names), hits(b), len(b.names)) for a, b in zip(keep["board"], keep[other])]

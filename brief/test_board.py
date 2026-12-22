@@ -9,12 +9,15 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import numpy
+
 import bans
 import build_board as bb
 import calibrate
 import make_demo_data as md
 import next_pick as np
 import pick_model as pm
+import plans
 import replay
 
 HERE = Path(__file__).resolve().parent
@@ -129,6 +132,35 @@ def test_js_plain_lists_match_the_replay():
                          {"rates": m[key], "them": m["them"], "closed": sorted(data.gone[two[1]] | {c for _, _, c in draft}),
                           "theirs": [c for a, t, c in draft if a == "pick" and t == them]})
             assert got == [c for c, _ in want.names], (moment, name)
+
+
+def test_js_next_game_matches_python():
+    """The rest of a game played with the same noise in both languages: what is open next, and what they pick."""
+    con = made_up()
+    page, data = bb.collect(con, "T1", last=1), pm.Data(con)
+    m, names = page["matchups"][0], page["champions"]
+    noise = numpy.random.default_rng(3).gumbel(size=(30, 10, len(names)))
+    five = {key: [dict(zip(names, p["fixed"][0])) for p in m[key]] for key in ("them", "us")}
+    five = {key: [{c: s for c, s in p.items() if s is not None} for p in v] for key, v in five.items()}
+    closed, locked = set(names[:4]), set(names[:3])
+    want = plans.ahead([(five["them"], five["us"], {2}), (five["us"], five["us"], {0, 4})], names, closed, locked, noise)
+    got = run_js("""const {ahead, scores} = await import('./board_logic.js');
+        const s = five => scores(five, q.names, 0, [0, 0]);
+        const teams = [{now: s(q.m.them), next: s(q.m.us), seated: new Set([2])}, {now: s(q.m.us), next: s(q.m.us), seated: new Set([0, 4])}];
+        const r = ahead(teams, q.names, new Set(q.closed), new Set(q.locked), Float64Array.from(q.noise));
+        console.log(JSON.stringify([Object.fromEntries(r.open), Object.fromEntries(r.theirs)]));""",
+                 {"m": m, "names": names, "closed": sorted(closed), "locked": sorted(locked), "noise": noise.ravel().tolist()})
+    for a, b in zip(got, want):
+        assert all(abs(a[c] - b[c]) < 1e-9 for c in names)
+    assert all(want[0][c] == 0 for c in locked) and abs(sum(want[0].values()) - (len(names) - 3 - 7)) < 1e-9
+
+
+def test_a_row_shown_for_a_player_who_has_picked_is_a_miss():
+    """The page guesses who has picked. A wrong guess leaves a row standing: its names count as misses."""
+    scores = [{"A": 3.0, "B": 0.0, "C": 0.0}, {"A": 0.0, "B": 1.0, "C": 0.0}]
+    five = [("p", "", "B"), ("q", "", "A")]  # q really picked A; the page gives A to p
+    _, rows = replay.look(five, scores, {"A"}, ["A"], {"B"})
+    assert rows[0] == (True, []) and not rows[1][0] and [hit for _, hit in rows[1][1]] == [False, False]
 
 
 def test_tables_rise_and_read_between_points():

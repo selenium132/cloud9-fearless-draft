@@ -49,7 +49,7 @@ def apply(points, value):
 def cases(shown, moment):
     rows = replay.at(shown, moment)
     return {"team": [(r.series, r.phase, p, c in r.picked) for r in rows for c, p in r.names],
-            "player": [(r.series, r.phase, p, hit) for r in rows for three in r.players for p, hit in three]}
+            "player": [(r.series, r.phase, p, hit) for r in rows for _, three in r.players for p, hit in three]}
 
 
 def curves(shown):
