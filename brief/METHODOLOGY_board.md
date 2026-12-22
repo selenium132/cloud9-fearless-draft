@@ -75,7 +75,22 @@ Checked on series 510 to 728, one table for both states fits one of them better 
 | 35-40% | 37.3 / 30.8 / 295 * | 37.4 / 29.2 / 886 * |
 | 40% and up | 41.3 / 40.4 / 114 | 41.6 / 34.3 / 728 * |
 
-Without the tables, a player's score with bans entered was close up to 35% (33.8 shown, 33.0 picked) and far off above 40% (46.4 shown, 32.0 picked, 175 cases); before a ban, scores from 10% to 30% were 4 to 8 points low, and large numbers 3 to 13 points off, mostly low. So the tables help the view a coach sees first and the highest numbers, and make the middle of the bans-entered view worse. Separate tables for the two states were not tried, because that choice would have been made after seeing the newest series.
+Without the tables, a player's score with bans entered was close up to 35% (33.8 shown, 33.0 picked) and far off above 40% (46.4 shown, 32.0 picked, 175 cases); before a ban, scores from 10% to 30% were 4 to 8 points low, and large numbers 3 to 13 points off, mostly low. So the tables help the view a coach sees first and the highest numbers, and make the middle of the bans-entered view worse.
+
+### One table or two (`calibrate.py --choose`)
+
+A table per state was tried after the newest series had been seen once. The decision used only series 365 to 509: each form was fitted on the first 72 series in date order and compared on the next 73. The rule, written before the run: two tables replace one only if, for the large numbers (first three) and for a player's three names, with both states added up, both the Brier score and the case-weighted mean of the gap per band are lower. A player's state may stay uncorrected if that is lower on both.
+
+| Brier / mean band gap, series 437-509 | No table | One table | Two tables |
+|---|---|---|---|
+| Large numbers, before a ban (914) | 0.25952 / 16.63% | 0.24197 / 9.89% | 0.23780 / 7.65% |
+| Large numbers, bans entered (1,386) | 0.23411 / 9.06% | 0.22725 / 5.24% | 0.23004 / 7.51% |
+| Large numbers, both | 0.24421 / 12.07% | 0.23310 / 7.09% | 0.23313 / 7.57% |
+| Player's three names, before a ban (4,844) | 0.18940 / 9.37% | 0.18177 / 4.31% | 0.18040 / 2.78% |
+| Player's three names, bans entered (6,930) | 0.16488 / 3.97% | 0.16415 / 3.45% | 0.16358 / 1.98% |
+| Player's three names, both | 0.17497 / 6.19% | 0.17140 / 3.80% | 0.17050 / 2.31% |
+
+Two tables were better for players and not for the large numbers, so one table stays. No correction was never the best for a player. The newest series were not scored again.
 
 ## What was wrong on the way
 

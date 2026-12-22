@@ -1,10 +1,12 @@
 """Turn the board's raw scores into "how often this was picked", using older series only.
 
-Usage: python3 calibrate.py <db.sqlite>   # the newest 219 series, shown against what happened
+Usage: python3 calibrate.py <db.sqlite>            # the newest 219 series, shown against what happened
+       python3 calibrate.py <db.sqlite> --choose   # which form of table, using older series only
 
 Two tables are fitted on series 365-509 (of 728): one for a single player's share, one for the large
 number (the five shares added). A table is a rising curve, so it changes the number and not the order.
 Both fits mix the two states the page can be in, before the bans are entered and after.
+--choose compares that with a table per state and with no table, inside series 365-509.
 """
 from __future__ import annotations
 
@@ -77,12 +79,100 @@ def apply(points, value):
     return y0
 
 
-def tables(games, picks, role, banned):
-    pairs = {"player": [], "team": []}
-    for kind, _, _, raw, hit, _ in samples(games, picks, role, banned, np.split(games)[0]):
+STATES = (("open", False), ("banned", True))  # the page before a ban is entered, and after
+
+
+def pairs_of(rows):
+    """{(kind, bans known): [(raw, hit)]} for fitting, from samples()."""
+    out = collections.defaultdict(list)
+    for kind, known, _, raw, hit, _ in rows:
         if raw > 0:
-            pairs[kind].append((raw, hit))
-    return {kind: fit(v) for kind, v in pairs.items()}
+            out[kind, known].append((raw, hit))
+    return out
+
+
+def two_tables(pairs):
+    return {(kind, known): fit(v) for (kind, known), v in pairs.items()}
+
+
+def one_table(pairs):
+    """The earlier form: one table per kind, the two states put together."""
+    joined = {kind: fit(pairs[kind, False] + pairs[kind, True]) for kind in ("player", "team")}
+    return {(kind, known): joined[kind] for kind in joined for _, known in STATES}
+
+
+STATES = (("open", False), ("banned", True))  # the page before a ban is entered, and after
+
+
+def pairs_of(rows):
+    """{(kind, bans known): [(raw, hit)]} for fitting, from samples()."""
+    out = collections.defaultdict(list)
+    for kind, known, _, raw, hit, _ in rows:
+        if raw > 0:
+            out[kind, known].append((raw, hit))
+    return out
+
+
+def two_tables(pairs):
+    return {cell: fit(v) for cell, v in pairs.items()}
+
+
+def one_table(pairs):
+    """The form on the page: one table per kind, the two states put together."""
+    joined = {kind: fit(pairs[kind, False] + pairs[kind, True]) for kind in ("player", "team")}
+    return {(kind, known): joined[kind] for kind in joined for _, known in STATES}
+
+
+def tables(games, picks, role, banned):
+    """The tables on the page, fitted on series 365-509."""
+    fitted = one_table(pairs_of(samples(games, picks, role, banned, np.split(games)[0])))
+    return {kind: fitted[kind, False] for kind in ("player", "team")}
+
+
+def measure(rows, table, kind):
+    """(Brier sum, sum over bands of cases x |shown - happened|, cases) for rows [(raw, hit)]."""
+    edges = TEAM_EDGES if kind == "team" else PLAYER_EDGES
+    shown = [(apply(table, raw) if table else raw, hit) for raw, hit in rows]
+    brier = sum((v - hit) ** 2 for v, hit in shown)
+    gap = 0.0
+    for lo, hi in zip(edges, edges[1:]):
+        sub = [(v, hit) for v, hit in shown if lo <= v < hi]
+        if sub:
+            gap += abs(sum(v for v, _ in sub) - sum(hit for _, hit in sub))
+    return brier, gap, len(shown)
+
+
+def choose(games, picks, role, banned):
+    """Pick the form of the tables using series 365-509 only: fit on the first half in date order,
+    compare on the second. Rule, written before the first run:
+    two tables replace one if, for the large numbers (first three) and for a player's three names, both
+    states added up, both Brier and the band gap are lower. A player's state then stays uncorrected if
+    no correction is lower than the chosen table on both."""
+    tune = np.split(games)[0]
+    order = [s for s in dict.fromkeys(g[0] for g in games) if s in tune]
+    first, second = set(order[:len(order) // 2]), set(order[len(order) // 2:])
+    pairs = pairs_of(samples(games, picks, role, banned, first))
+    schemes = {"none": {cell: [] for cell in pairs}, "one": one_table(pairs), "two": two_tables(pairs)}
+    held = list(samples(games, picks, role, banned, second))
+    print(f"fit on {len(first)} series, compared on the next {len(second)} (both inside series 365-509)")
+    result = {}
+    for title, kind, depth in (("large numbers, first three", "team", 3), ("one player, three names", "player", 3),
+                               ("one player, any open champion (not used to decide)", "player", 10 ** 6)):
+        print(f"\n{title}\n  state    cases   " + "".join(f"{name + ': Brier / gap':>24}" for name in schemes))
+        total = {name: [0.0, 0.0, 0] for name in schemes}
+        for state, known in STATES:
+            rows = [(raw, hit) for k, b, _, raw, hit, rank in held if k == kind and b == known and rank < depth and raw > 0]
+            line = []
+            for name, table in schemes.items():
+                got = measure(rows, table[kind, known], kind)
+                total[name] = [a + b for a, b in zip(total[name], got)]
+                result[title, state, name] = (got[0] / got[2], got[1] / got[2])
+                line.append(f"{got[0] / got[2]:.5f} / {got[1] / got[2]:6.2%}")
+            print(f"  {state:7} {len(rows):6}   " + "".join(f"{x:>24}" for x in line))
+        for name, (brier, gap, n) in total.items():
+            result[title, "both", name] = (brier / n, gap / n)
+        print("  both             " + "".join(f"{f'{b / n:.5f} / {g / n:6.2%}':>24}" for b, g, n in total.values()))
+    return result
 
 
 def band_rows(rows, edges, show):
@@ -102,10 +192,13 @@ PLAYER_EDGES = (0, .05, .1, .15, .2, .25, .3, .35, .4, 1.01)
 TEAM_EDGES = (0, .15, .2, .25, .3, .35, .4, .5, 1.01)
 
 
-def main(db):
+def main(db, search=False):
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     games, picks = np.load(con)
     role, banned = np.infer_roles(picks), banned_by_game(con)
+    if search:
+        choose(games, picks, role, banned)
+        return
     cal = tables(games, picks, role, banned)
     test = list(samples(games, picks, role, banned, np.split(games)[1]))
     print("tables (raw -> shown):", cal)
@@ -124,4 +217,4 @@ def main(db):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], "--choose" in sys.argv)

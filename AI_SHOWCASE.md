@@ -11,7 +11,7 @@ Project: What's Left, a Fearless draft board (category 2). Pen name author.
 | Junie, JetBrains Air, WebStorm | No | Not used on any part. |
 | General AI coding assistant | Yes | Wrote most of the code and text under the author's direction, and drove the PyCharm window on 12/22. |
 
-The board was written on 12/22 with the general assistant. PyCharm was used on it afterwards, to check, fix and test it. Later the same day the list of likely first bans (`brief/bans.py`), the tables behind the shown percentages (`brief/calibrate.py`) and their tests were added with the general assistant outside the IDE; the session below does not cover them.
+The board was written on 12/22 with the general assistant. PyCharm was used on it afterwards, to check, fix and test it. Later the same day the list of likely first bans (`brief/bans.py`), the tables behind the shown percentages (`brief/calibrate.py`) and their tests were added with the general assistant outside the IDE, and so was the later comparison of one table with two; the session below does not cover them.
 
 The 12/22 session ran on a Linux display without a person at the screen: the AI agent worked the IDE with mouse and keyboard. The IDE started a Pro trial by itself, without a login.
 

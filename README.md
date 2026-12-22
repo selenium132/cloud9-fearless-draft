@@ -47,7 +47,9 @@ The mixed list is 11.6 points above the team's own record (95% interval 9.5 to 1
 | 35-40% | 32% (245) | 33% (717), too high |
 | 40% and up | 40% (77) | 35% (580), too high |
 
-For one player's percentage it is the same picture: before a ban, within about 3 points up to 35% (6 points high at 35-40%); with bans entered, 2 to 8 points high from 10% up. That second case is worse than the uncorrected numbers between 10% and 35%, where those were already close; above 40% the correction helps (shown 42%, picked 34%; before, shown 46%, picked 32%). One table is used for both states of the page. Separate tables might fit better, but that would have been chosen after seeing the newest series, so it was not done. All bands: `python3 calibrate.py draft.sqlite`.
+For one player's percentage it is the same picture: before a ban, within about 3 points up to 35% (6 points high at 35-40%); with bans entered, 2 to 8 points high from 10% up. That second case is worse than the uncorrected numbers between 10% and 35%, where those were already close; above 40% the correction helps (shown 42%, picked 34%; before, shown 46%, picked 32%). One table is used for both states of the page.
+
+A separate table for each state was tried afterwards. The newest series had already been seen, so the choice was made on series 365 to 509 only: fitted on the first 72, compared on the next 73. For the large numbers, two tables did not beat one (Brier score 0.23313 against 0.23310, mean band gap 7.57% against 7.09%), so the page is unchanged. For a player's three names they did better (band gap 2.31% against 3.80%), but the rule, written before the run, asked for both. All bands: `python3 calibrate.py draft.sqlite`; the comparison: add `--choose`.
 
 It does not estimate win rate, and no working coach has used it yet. The use of the board is keeping up with what is gone and showing the reasons, more than out-guessing the league. Method, settings and intervals: [METHODOLOGY_board.md](brief/METHODOLOGY_board.md).
 
