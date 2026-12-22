@@ -16,11 +16,12 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+import bans
+import calibrate
 import next_pick as np
 
 HERE = Path(__file__).resolve().parent
 KEEP = 60  # role champions kept per role
-BAN_GAMES = 20
 
 
 def side(five, before, role, by_player, names):
@@ -36,18 +37,8 @@ def side(five, before, role, by_player, names):
     return rows
 
 
-def bans_by(con, games, team, before):
-    """First three bans of a team in its latest BAN_GAMES games: champion -> games."""
-    ids = [g[1] for g in games if team in g[4:] and np.day(g[3]) < before][-BAN_GAMES:]
-    count = collections.Counter()
-    for gid in ids:
-        count.update(c for (c,) in con.execute(
-            "SELECT character FROM draft WHERE game_id=? AND team_id=? AND action='ban' ORDER BY seq LIMIT 3", (gid, team)))
-    return {"games": len(ids), "bans": dict(count.most_common(8))}
-
-
 def matchup(con, ctx, us, them, before, played):
-    games, picks, role, by_player, by_role, names = ctx
+    games, picks, role, by_player, by_role, names, first, ban_rows = ctx
 
     def five(side_team):
         if played:
@@ -68,9 +59,12 @@ def matchup(con, ctx, us, them, before, played):
             entry[key] = [c for (c,) in con.execute("SELECT character FROM draft WHERE game_id=? AND team_id=? "
                                                     "AND action='ban' ORDER BY seq", (g[1], team))]
         record.append(entry)
+    their_games, their_bans = bans.team_bans(games, first, them, before)
     return {"date": before.isoformat() if played else "", "asof": before.isoformat(), "them": side(five(them), before, role, by_player, names),
             "us": side(five(us), before, role, by_player, names), "meta": meta,
-            "theirBans": bans_by(con, games, them, before), "record": record}
+            "theirBans": {"games": their_games, "bans": dict(sorted(their_bans.items()))},
+            "banShare": {c: round(v, 6) for c, v in sorted(bans.all_bans(ban_rows, before, bans.BAN_HALF_LIFE).items())},
+            "record": record}
 
 
 def collect(con, us, last=8, upcoming=None) -> dict[str, Any]:
@@ -78,7 +72,8 @@ def collect(con, us, last=8, upcoming=None) -> dict[str, Any]:
     role = np.infer_roles(picks)
     by_player, by_role = np.history(games, picks, role)
     names = {pid: name for five in picks.values() for pid, name, _ in five}
-    ctx = (games, picks, role, by_player, by_role, names)
+    first = bans.first_bans(con)
+    ctx = (games, picks, role, by_player, by_role, names, first, bans.dated_bans(games, first))
     team_name = {}
     for a, an, b, bn in con.execute("SELECT team1_id, team1_name, team2_id, team2_name FROM games ORDER BY started_at"):
         team_name[a], team_name[b] = an, bn
@@ -97,7 +92,8 @@ def collect(con, us, last=8, upcoming=None) -> dict[str, Any]:
             out.append({"opponent": team_name[them], **matchup(con, ctx, us, them, np.day(played[0][3]), played)})
     if not out:
         raise SystemExit(f"no series with full line-ups for team {us}")
-    return {"us": team_name[us], "prior": np.PRIOR, "matchups": out}
+    cal = calibrate.tables(games, picks, role, calibrate.banned_by_game(con))
+    return {"us": team_name[us], "prior": np.PRIOR, "banPrior": bans.BAN_PRIOR, "cal": cal, "matchups": out}
 
 
 def render(data, credit=""):

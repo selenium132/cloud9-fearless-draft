@@ -1,4 +1,4 @@
-// Same estimate as next_pick.py and board_check.py (test_board.py compares the two).
+// Same estimate as next_pick.py, board_check.py, calibrate.py and bans.py (test_board.py compares the two).
 export const ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"];
 
 // One player's open champions with a share that sums to 1.
@@ -27,6 +27,27 @@ export function board(five, meta, prior, closed, seated = new Set()) {
   });
   for (const e of sum.values()) e.by.sort((a, b) => b.s - a.s);
   return [...sum.values()].sort((a, b) => b.s - a.s || (a.c < b.c ? -1 : 1));
+}
+
+// The chance shown on the page: calibrate.apply() in Python. Points are [raw, rate] from older series.
+export function chance(points, value) {
+  if (value <= 0) return 0;
+  if (!points.length) return value;
+  let x0 = 0, y0 = 0;
+  for (const [x, y] of points) {
+    if (value <= x) return y0 + (y - y0) * (value - x0) / (x - x0);
+    x0 = x; y0 = y;
+  }
+  return y0;
+}
+
+// Champions a team is likely to ban first: bans.mix() in Python. record = {games, bans: champion -> games},
+// share = all teams' recent first bans.
+export function firstBans(record, share, prior, closed, k = 5) {
+  const total = Object.values(record.bans).reduce((a, b) => a + b, 0) + prior;
+  return [...new Set([...Object.keys(record.bans), ...Object.keys(share)])].filter(c => !closed.has(c))
+    .map(c => ({ c, n: record.bans[c] || 0, s: ((record.bans[c] || 0) + prior * (share[c] || 0)) / total }))
+    .sort((a, b) => b.s - a.s || (a.c < b.c ? -1 : 1)).slice(0, k);
 }
 
 // How many of a player's games were on champions that are now closed.

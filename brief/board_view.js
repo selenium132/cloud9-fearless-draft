@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pct = s => Math.round(s * 100) + "%";
+// Raw scores order the champions; the percentages shown are read from the tables fitted on older series.
+const one = s => chance(DATA.cal.player, s), five = s => chance(DATA.cal.team, s);
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 const niceDate = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -28,7 +30,7 @@ function history(p, c) {
 }
 const who = e => e.by.filter((x, i) => i === 0 || x.s >= .02).map(x => {
   const p = m.them[x.i];
-  return `${p.name} (${ROLES[p.role]}) ${pct(x.s)}: ${history(p, e.c)}`;
+  return `${p.name} (${ROLES[p.role]}) ${pct(one(x.s))}: ${history(p, e.c)}`;
 });
 
 const MAX_BANS = 10;
@@ -56,7 +58,7 @@ function advice(e, take) {
 function drawTop(list) {
   const top = list.slice(0, 3), take = chooseTake(top);
   $("decide").textContent = headline(top, take);
-  $("top").innerHTML = top.map(e => `<div class="pick"><div class="n">${pct(e.s)}<small>likely pick</small></div>
+  $("top").innerHTML = top.map(e => `<div class="pick"><div class="n">${pct(five(e.s))}<small>likely pick</small></div>
 <div><button class="c" type="button" data-why="${esc(e.c)}">${esc(e.c)}</button>
 <p>${who(e).map(esc).join("<br>")}</p><p class="do">${esc(advice(e, take))}</p></div>
 ${bans().length < MAX_BANS ? `<button class="x" type="button" data-ban="${esc(e.c)}">Ban ${esc(e.c)}</button>` : ""}</div>`).join("");
@@ -71,11 +73,11 @@ function drawWhy(list) {
   const own = p.own[c] ? p.own[c][0] : 0, total = own + DATA.prior * role;
   const mine = m.us.filter(x => x.own[c]).map(x => `${x.name} ${history(x, c)}`);
   const next = shares(p, m.meta[p.role], DATA.prior, new Set([...closed(), c])).slice(0, 2);
-  $("why").innerHTML = `<h2>Why ${esc(c)}${e ? `: ${pct(e.s)}` : ""}</h2><dl>
+  $("why").innerHTML = `<h2>Why ${esc(c)}${e ? `: ${pct(five(e.s))}` : ""}</h2><dl>
 <dt>Who would pick it</dt><dd>${e ? who(e).map(esc).join("<br>") : "Already gone."}</dd>
 <dt>${ROLES[p.role]} picks by all teams lately</dt><dd>${(role * 100).toFixed(1)}% were ${esc(c)}, before anything was removed.</dd>
 <dt>What drives ${esc(p.name)}'s share</dt><dd>${total ? `${Math.round(own / total * 100)}% own games, ${Math.round(DATA.prior * role / total * 100)}% what the role plays in all teams.` : "No games on record."} It rises as other champions go.</dd>
-<dt>If it is gone, expect from ${esc(p.name)}</dt><dd>${next.map(x => `${esc(x.c)} ${pct(x.s)}`).join(", ")}</dd>
+<dt>If it is gone, expect from ${esc(p.name)}</dt><dd>${next.map(x => `${esc(x.c)} ${pct(one(x.s))}`).join(", ")}</dd>
 <dt>Your side on it</dt><dd>${mine.length ? mine.map(esc).join("<br>") : "No games"}</dd></dl>`;
 }
 
@@ -86,7 +88,7 @@ function drawFive(shut) {
     const top = shares(p, m.meta[p.role], DATA.prior, shut).slice(0, 3), lost = goneGames(p, shut);
     return `<tr><th scope="row">${esc(p.name)} <span style="font-weight:400;color:var(--soft)">${ROLES[p.role]}</span></th>
 <td class="g">${lost} of ${p.games} (${p.games ? pct(lost / p.games) : "0%"})<span class="m"> past games on champions now gone</span></td>` + (done.has(i) ? '<td colspan="3">Has picked in this game</td>' : top.map(x =>
-      `<td><button type="button" data-why="${esc(x.c)}" style="--w:${pct(x.s)}">${esc(x.c)}<b>${pct(x.s)}</b></button></td>`).join("")) + "</tr>";
+      `<td><button type="button" data-why="${esc(x.c)}" style="--w:${pct(one(x.s))}">${esc(x.c)}<b>${pct(one(x.s))}</b></button></td>`).join("")) + "</tr>";
   }).join("");
 }
 
@@ -131,16 +133,17 @@ function draw() {
   $("sub").textContent = (m.date ? `As it stood before the series of ${niceDate(m.date)}.` : "Upcoming series.") +
     (n < want ? ` ${want - n} of the ${want} earlier picks are not entered yet.` : " In Fearless, a champion picked once cannot be picked again by either team.");
   drawTop(list); drawWhy(list); drawFive(shut); drawGone(); drawCheck();
-  $("bansTitle").textContent = `Champions ${m.opponent} tends to ban first`;
-  $("bans").textContent = Object.entries(m.theirBans.bans).filter(([c]) => !shut.has(c)).slice(0, 5)
-    .map(([c, k]) => `${c} ${k}`).join(", ") + ` (out of their last ${m.theirBans.games} games). Have a second choice ready if your plan needs one of these.`;
+  $("bansTitle").textContent = `Champions ${m.opponent} is likely to ban first`;
+  $("bans").textContent = firstBans(m.theirBans, m.banShare, DATA.banPrior, shut).map(x => `${x.c} (${x.n})`).join(", ") +
+    `. In brackets: how often it was one of their first three bans in their last ${m.theirBans.games} games. ` +
+    "The order also counts what all teams have banned first lately. Have a second choice ready if your plan needs one of these.";
 }
 
 function planText() {
   const list = openBoard().slice(0, 3), take = chooseTake(list);
   return [`Game ${game} against ${m.opponent}`, headline(list, take), bans().length ? "Banned: " + bans().join(", ") : "",
-    ...list.map((e, i) => `${i + 1}. ${e.c} ${pct(e.s)}. ${advice(e, take)}`),
-    ...m.them.map(p => `${p.name}: ` + shares(p, m.meta[p.role], DATA.prior, closed()).slice(0, 3).map(x => `${x.c} ${pct(x.s)}`).join(", "))].filter(Boolean).join("\n");
+    ...list.map((e, i) => `${i + 1}. ${e.c} ${pct(five(e.s))}. ${advice(e, take)}`),
+    ...m.them.map(p => `${p.name}: ` + shares(p, m.meta[p.role], DATA.prior, closed()).slice(0, 3).map(x => `${x.c} ${pct(one(x.s))}`).join(", "))].filter(Boolean).join("\n");
 }
 
 function enter(c, how, g) {

@@ -10,7 +10,7 @@ For each opposing player and each champion:
 
     score = (own games, recent ones count more) + 20 x (share of the role's picks in all teams, last weeks count most)
 
-An own game 45 days old counts half; a role pick 10 days old counts half. Champions already picked in the series, and bans entered on the page, are removed. The rest is scaled to 100% for each player. The number on the board is the sum over the five players, because some champions are played in two roles.
+An own game 45 days old counts half; a role pick 10 days old counts half. Champions already picked in the series, and bans entered on the page, are removed. The rest is scaled to 100% for each player; this is the raw score. The five raw scores are added for the team, because some champions are played in two roles. Names are ordered by raw score. The percentages shown are read from two tables (below), so a player's numbers no longer add up to 100%.
 
 The data has no role column, and the roster order is not always top to support. Roles are inferred: start from the order, then let players who share champions vote. In 27 of 3,482 line-ups the result is not five different roles.
 
@@ -28,9 +28,54 @@ The 728 valid series were put in date order. The three constants (45 days, 10 da
 
 "Role only" is the same board without the player's own games. The interval resamples whole series.
 
-The three names at the top of the board, for a whole team: 29.0% were picked when not banned (role only 28.0%, interval of the difference -0.9 to +2.7 points), and 51.0% were picked or banned (role only 48.7%). The large numbers are set before the bans, so they are low for a champion that stays open: shown at 17.6%, 22.3% and 29.2% on average, picked 23.4%, 31.4% and 34.5% of the time.
+The three names at the top of the board, for a whole team: 29.0% were picked when not banned (role only 28.0%, interval of the difference -0.9 to +2.7 points), and 51.0% were picked or banned (role only 48.7%). For a coach: the gain from knowing the opponent is small, and a miss is common. In game 3 against LYON on 3 October 2026, the example that opens first, one of LYON's five picks was in the first three names after the real bans.
 
-What this means for a coach: the percentages match what happened up to about 34%, the gain from knowing the opponent is small, and a miss is common. In game 3 against LYON on 3 October 2026, the example that opens first, one of LYON's five picks was in the first three names after the real bans.
+## Likely first bans (`bans.py`)
+
+    score = (team's first-three bans in its last 20 games + 120 x share of all teams' first-three bans) / (team's total + 120)
+
+In the all-team share a game 5 days old counts half. Champions already picked in the series are removed, and the five highest are shown. The two constants were chosen on series 365 to 509 from 42 combinations (there: mixed 51.2%, all teams 48.7%, the earlier list 39.4%) and scored once on series 510 to 728. A mix of this kind had been tried once on that newest slice earlier the same day, before the constants were fixed this way, so the slice was not completely unseen. The counts are frozen at the start of a series, as on the page.
+
+| First three bans found in five names | Team only (earlier page) | All teams | Mixed |
+|---|---|---|---|
+| Games 1-2 | 36.7% | 46.9% | 48.8% |
+| Games 3-5 | 37.3% | 45.5% | 47.3% |
+| All | 36.9% | 46.5% | 48.4% |
+
+| Difference, 95% interval over series | All | Games 3-5 |
+|---|---|---|
+| Mixed - team only | +11.6 [+9.5, +13.6] | +10.0 [+6.5, +13.5] |
+| Mixed - all teams | +1.9 [+0.5, +3.4] | +1.7 [-0.5, +3.8] |
+| All teams - team only | +9.7 [+7.1, +12.0] | +8.2 [+4.3, +12.4] |
+
+## Shown percentages (`calibrate.py`)
+
+Two rising curves turn a raw score into "how often this happened": one for a player's score, one for the team sum. Each is fitted on series 365 to 509, over champions not banned in that game, with the two states of the page (bans not yet entered, bans entered) put together. Points are pooled so that each rests on at least 200 cases and the curve never falls. Above the last point it is flat, so no player number exceeds 42% and no large number exceeds 41%.
+
+Checked on series 510 to 728, one table for both states fits one of them better than the other. "Gap" is what happened minus what was shown; a star means the 95% interval leaves out zero.
+
+| Large number, first three | Before a ban: shown / picked / cases | Bans entered: shown / picked / cases |
+|---|---|---|
+| 15-20% | 17.9 / 23.8 / 84 | 19.2 / 50.0 / 2 |
+| 20-25% | 23.2 / 24.0 / 471 | 23.6 / 20.2 / 193 |
+| 25-30% | 27.5 / 25.5 / 565 | 27.7 / 24.1 / 555 * |
+| 30-35% | 32.2 / 33.7 / 655 | 32.6 / 28.9 / 989 * |
+| 35-40% | 37.0 / 32.2 / 245 | 37.2 / 32.5 / 717 * |
+| 40% and up | 40.6 / 40.3 / 77 | 40.6 / 34.7 / 580 * |
+
+| One player, any open champion | Before a ban | Bans entered |
+|---|---|---|
+| 0-5% | 0.5 / 0.7 / 192,240 * | 0.5 / 0.6 / 187,190 * |
+| 5-10% | 7.4 / 9.1 / 8,409 * | 7.4 / 6.6 / 8,512 * |
+| 10-15% | 12.5 / 13.9 / 5,228 * | 12.5 / 10.2 / 5,524 * |
+| 15-20% | 17.5 / 18.4 / 4,112 | 17.5 / 14.5 / 4,604 * |
+| 20-25% | 22.6 / 22.9 / 2,617 | 22.6 / 17.5 / 3,550 * |
+| 25-30% | 27.7 / 24.5 / 1,757 * | 27.9 / 21.6 / 3,050 * |
+| 30-35% | 32.6 / 34.1 / 642 | 32.7 / 27.2 / 1,370 * |
+| 35-40% | 37.3 / 30.8 / 295 * | 37.4 / 29.2 / 886 * |
+| 40% and up | 41.3 / 40.4 / 114 | 41.6 / 34.3 / 728 * |
+
+Without the tables, a player's score with bans entered was close up to 35% (33.8 shown, 33.0 picked) and far off above 40% (46.4 shown, 32.0 picked, 175 cases); before a ban, scores from 10% to 30% were 4 to 8 points low, and large numbers 3 to 13 points off, mostly low. So the tables help the view a coach sees first and the highest numbers, and make the middle of the bans-entered view worse. Separate tables for the two states were not tried, because that choice would have been made after seeing the newest series.
 
 ## What was wrong on the way
 

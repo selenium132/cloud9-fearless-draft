@@ -1,6 +1,6 @@
 // The board's functions on their own, with made-up players. Run: node test_board_logic.mjs
 import assert from "node:assert/strict";
-import {board, goneGames, seats, toTake} from "./board_logic.js";
+import {board, chance, firstBans, goneGames, seats, toTake} from "./board_logic.js";
 
 const player = (role, own) => ({role, name: "P" + role, games: 9, own});
 const five = [player(0, {A: [5, 6, "2026-01-01"], B: [1, 3, "2026-01-01"]}), player(1, {C: [4, 3, "2026-01-01"]})];
@@ -20,5 +20,13 @@ assert.ok(Math.abs(open.reduce((n, x) => n + x.s, 0) - 2) < 1e-9);
 assert.deepEqual([...seats(five, meta, 20, ["C"])], [1]);
 assert.equal(toTake(["C"], five, "2026-01-09", new Set([1])), null);
 assert.equal(toTake(["C"], five, "2026-01-09").name, "P1");
+
+// a shown chance is read from the table, from (0, 0) to a flat end
+assert.ok(Math.abs(chance([[.2, .4]], .1) - .2) < 1e-12);
+assert.equal(chance([[.2, .4]], .9), .4);
+assert.equal(chance([], .3), .3);
+
+// the team's own bans and what all teams ban are mixed; closed champions leave
+assert.deepEqual(firstBans({games: 2, bans: {A: 2}}, {B: .9, C: .1}, 10, new Set(["C"])).map(x => [x.c, x.n]), [["B", 0], ["A", 2]]);
 
 console.log("ok board_logic");

@@ -9,8 +9,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import bans
 import board_check as bc
 import build_board as bb
+import calibrate
 import make_demo_data as md
 import next_pick as np
 
@@ -57,6 +59,40 @@ def test_js_matches_python():
     got = {x["c"]: x["s"] for x in json.loads(run.stdout)}
     assert set(got) == set(expected) and not closed & set(got)
     assert all(abs(got[c] - expected[c]) < 1e-9 for c in got)
+
+
+def test_tables_rise_and_read_between_points():
+    table = calibrate.fit([(.1, 0), (.1, 1), (.2, 0), (.3, 0), (.4, 1), (.5, 1)], min_block=1)
+    assert [y for _, y in table] == sorted(y for _, y in table) and [x for x, _ in table] == sorted(x for x, _ in table)
+    points = [[.1, .2], [.3, .4]]
+    assert calibrate.apply(points, 0) == 0 and abs(calibrate.apply(points, .05) - .1) < 1e-12
+    assert abs(calibrate.apply(points, .2) - .3) < 1e-12 and calibrate.apply(points, .9) == .4
+
+
+def test_ban_list_uses_only_earlier_games():
+    games = [("s", g, 1, at, "T1", "T2") for g, at in (("a", "2026-01-01"), ("b", "2026-01-09"))]
+    first = {("a", "T1"): ["A"], ("b", "T1"): ["B"]}
+    assert bans.team_bans(games, first, "T1", dt.date(2026, 1, 9)) == (1, {"A": 1})
+    assert bans.all_bans(bans.dated_bans(games, first), dt.date(2026, 1, 9), 5) == {"A": 1.0}
+
+
+def test_js_percentages_and_ban_list_match_python():
+    data = bb.collect(made_up(), "T1", last=3, upcoming="T2")
+    m = data["matchups"][1]
+    closed = set(m["record"][0]["us"] + m["record"][0]["them"])
+    values = [0, 1e-6, .004, .05, .11, .2, .33, .47, .8, 2]
+    code = ("import {chance,firstBans} from './board_logic.js';let t='';for await(const x of process.stdin)t+=x;"
+            "const q=JSON.parse(t);console.log(JSON.stringify({player:q.values.map(v=>chance(q.cal.player,v)),"
+            "team:q.values.map(v=>chance(q.cal.team,v)),bans:firstBans(q.m.theirBans,q.m.banShare,q.prior,new Set(q.closed))}));")
+    run = subprocess.run(["node", "--input-type=module", "-e", code], cwd=HERE, text=True, check=True, capture_output=True,
+                         input=json.dumps({"m": m, "cal": data["cal"], "values": values, "prior": data["banPrior"], "closed": sorted(closed)}))
+    got = json.loads(run.stdout)
+    for kind in ("player", "team"):
+        assert data["cal"][kind]
+        assert all(abs(a - calibrate.apply(data["cal"][kind], v)) < 1e-12 for a, v in zip(got[kind], values))
+    scores = bans.mix(m["theirBans"]["bans"], m["banShare"], bans.BAN_PRIOR)
+    assert [x["c"] for x in got["bans"]] == bans.top(scores, closed)
+    assert all(abs(x["s"] - scores[x["c"]]) < 1e-12 for x in got["bans"]) and not closed & {x["c"] for x in got["bans"]}
 
 
 def test_a_player_who_has_picked_leaves_the_board():

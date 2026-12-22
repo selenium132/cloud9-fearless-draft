@@ -68,11 +68,11 @@ def main(db):
     for name, sub in (("games 3-5", [r for r in after_bans if r[1] > 2]), ("all", after_bans)):
         print(f"{name:10} once the bans of that game are known, pick among the player's three names: "
               f"{np.rate(sub, 2):.3f} role only {np.rate(sub, 3):.3f}")
-    print("large number on the page (whole team, champion not banned in that game)")
+    print("raw large number (whole team, champion not banned in that game); calibrate.py shows the corrected ones")
     for k in sorted(head):
         n, hit, s = head[k]
         print(f"  shown {s / n:.1%}  picked {hit / n:.1%}  n={n}")
-    print("percentage shown against what happened (one player, one open champion)")
+    print("raw score against what happened (one player, one open champion, bans known)")
     for k in sorted(bins):
         n, hit, s = bins[k]
         print(f"  shown {s / n:.1%}  picked {hit / n:.1%}  n={n}")
