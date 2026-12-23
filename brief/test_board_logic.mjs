@@ -1,15 +1,10 @@
 // The board's functions on their own, with made-up players. Run: node test_board_logic.mjs
 import assert from "node:assert/strict";
-import {ahead, board, chance, firstBans, goneGames, gumbels, official, phase, scores, seats, shares, stage, strong, theirTurn, toTake} from "./board_logic.js";
+import {ahead, board, chance, firstBans, gumbels, official, phase, scores, seats, shares, stage, strong, theirTurn, toTake} from "./board_logic.js";
 
 const champions = ["A", "B", "C"], rows = [[1, 0, -9], [-9, -9, 2]];
 const player = (role, own) => ({role, name: "P" + role, games: 9, own, fixed: [rows[role], rows[role], rows[role]]});
 const five = [player(0, {A: [5, 6, "2026-01-01"], B: [1, 3, "2026-01-01"]}), player(1, {C: [4, 3, "2026-01-01"]})];
-
-// games on champions that are now closed
-assert.equal(goneGames(five[0], new Set(["A"])), 6);
-assert.equal(goneGames(five[0], new Set(["A", "B"])), 9);
-assert.equal(goneGames(five[0], new Set(["C"])), 0);
 
 // bans in earlier games of the series move a score, two at most
 const plain = scores(five, champions, 0, [-1, .5]);

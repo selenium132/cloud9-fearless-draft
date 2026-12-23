@@ -84,13 +84,6 @@ export function firstBans(record, share, prior, closed, k = 5) {
     .sort((a, b) => b.s - a.s || (a.c < b.c ? -1 : 1)).slice(0, k);
 }
 
-// How many of a player's games were on champions that are now closed.
-export function goneGames(player, closed) {
-  let n = 0;
-  for (const [c, v] of Object.entries(player.own)) if (closed.has(c)) n += v[1];
-  return n;
-}
-
 // Of the champions on the list, the one our side should try to take: the one a player of ours has
 // played most, recent games counting more. Null when nobody has MIN_OWN games on any of them with the last inside RECENT days.
 export const MIN_OWN = 3, RECENT = 60;

@@ -1,23 +1,23 @@
 # What's Left: a Fearless draft board
 
-In a Fearless series, a champion picked once cannot be picked again by either team. By game 3, twenty are gone, and the notes a coach made before the series no longer match what the opponent can play. This page answers one question between games: **what will they pick now, and do we ban it or take it ourselves?**
+A League of Legends draft board for coaches. In a Fearless series, a champion picked once cannot be picked again by either team, so a move in game 3 also decides what is left for game 4. This board shows that before you make the move: **take a champion, or ban it, and see both next games side by side.**
 
 **[Open the board](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/)** (runs in the browser; real Cloud9 series from the hackathon data)
 
 Built for the Cloud9 x JetBrains hackathon, category 2 (League of Legends draft preparation).
 
-![The board before game 3 against LYON with the first six bans in: three likely picks with a suggestion for each, and the reasons beside them](brief/demo/board_shot.png)
+![The board before game 3 against LYON: ten of LYON's nineteen comfort picks are left, and 27 of Cloud9's 42](brief/demo/board_shot.png)
 
 ## How a coach uses it
 
-1. Choose the opponent and the game. The page lists the three champions the opponent is most likely to pick among those still open, and who would pick each.
-2. It names one to take and what to ban or expect. The one to take is the champion a player on your side has played most, with recent games counting more. The suggestion follows the draft: six bans, six picks, four bans, four picks.
-3. "Take or ban?" puts both choices for one champion side by side and shows the next game: whether the champion comes back, how likely the opponent picks it then, and which strong champions of all ten players are still open.
+1. Choose the opponent. Each player's comfort picks stand beside the draft: solid means open, empty means picked and gone for the series, striped means banned and back in the next game. A comfort pick is a champion the player had at least three games on when the series began, the last within 60 days.
+2. "Replay the picks" plays the earlier games and shows what each pick took from both teams. The band below keeps the count for games 1 to 5.
+3. Pick one of the three champions the opponent is most likely to choose, or any champion on the board, and press "See what each leaves". The next game opens twice, once after taking it and once after banning it.
 
    ![Take Wukong or ban it: what is left in game 4](brief/demo/plan_shot.png)
-4. Under the names, three bars compare this board with two lists that do not know the opponent, at the same point of the draft and for the same games of a series. For a played series, "Restart this game with its six real bans" moves the board to the moment before the first pick.
-5. Click a champion to see where the number comes from. Type picks and bans in the box above the names, on a phone too, and copy the plan as text for the draft room. Lower down are five champions the opponent is likely to ban first.
-6. For a series that has been played, press "Show the real picks" and see where the board was wrong.
+4. In this example, LYON's jungler Inspired has 0.8 comfort picks for game 4 if we take Wukong and 1.7 if we ban it. For the whole team it is about 6.6 against 7.5. Cloud9 has 20.8 or 21.0, and Blaber's Jarvan IV is open 94% or 84% of the time.
+5. During the draft, enter picks and bans, on a phone too. The board follows, and the plan can be copied as text for the draft room.
+6. The lists below the board open on a click: why a name is likely, what each opposing player tends to pick, how often the names were right, how the next game is worked out, likely first bans, and, for a played series, the real picks.
 
 ## How good are the numbers?
 
@@ -37,11 +37,11 @@ Two lists that do not know the opponent stand beside the board. "Role popularity
 
 **Most of the board's hits after the bans come from open rate, a count anyone can make.** The full board adds 1.5 points with six bans in, over all games. On older series, a version with only the counts over all teams got 31.8%, and adding what is known about these two teams and their players brought it to 34.2%.
 
-**In games 3 to 5, the games this page is for, that extra is not there:** with six bans in, board 29.6%, open rate 29.5% (+0.1 [-1.3, +1.6]), role popularity 26.7%. Before any ban it is 19.2%, 15.0% and 19.0%. The page shows the bars for the games you are preparing. What it offers there is the list of what is left, the reasons, and the comparison of a pick with a ban, not a sharper guess than open rate.
+**In games 3 to 5, the games this page is for, that extra is not there:** with six bans in, board 29.6%, open rate 29.5% (+0.1 [-1.3, +1.6]), role popularity 26.7%. Before any ban it is 19.2%, 15.0% and 19.0%. The line under the board says so for the games you are preparing. What the page offers there is what is left, and the comparison of a pick with a ban, not a sharper guess than open rate.
 
 For one player's row with six bans in, the pick was among the three names 56.1% of the time (role popularity 51.2%, open rate 53.8%). On the 24 games of the eight Cloud9 series on the page it does worse: 38% in the rows, and 18 of the 72 large names were picked (open rate 14, role popularity 9).
 
-**Take or ban: is the look at the next game right?** `brief/plans.py` plays the same series back. Before the first ban, a strong champion (three games, the last within 60 days) was forecast to be open in the next game 79.2% of the time and was open 79.5% (14,124 cases); with six bans in, 76.1% and 76.2% (12,171). Its squared error is lower than that of a plain forecast from open rates (0.150 against 0.183, and 0.151 against 0.159). Of 277 names on the board that our side then banned, 22% were picked by the opponent in the next game (forecast 20%, gap -3 to +7 points), 16% by the side that had banned them, and 50% were banned again. The comparison itself, what would have happened with the other choice, cannot be checked on old games.
+**Take or ban: is the look at the next game right?** `brief/plans.py` plays the same series back. Before the first ban, a comfort pick was forecast to be open in the next game 79.2% of the time and was open 79.5% (14,124 cases); with six bans in, 76.1% and 76.2% (12,171). Its squared error is lower than that of a plain forecast from open rates (0.150 against 0.183, and 0.151 against 0.159). Of 277 names on the board that our side then banned, 22% were picked by the opponent in the next game (forecast 20%, gap -3 to +7 points), 16% by the side that had banned them, and 50% were banned again. The comparison itself, what would have happened with the other choice, cannot be checked on old games.
 
 **Likely first bans.** Share of a team's first three bans that were in a list of five names (1,012 team-games).
 
@@ -80,6 +80,7 @@ The result is one HTML file that works without a network. Python 3.9 or later, n
     cd brief
     python3 test_board.py                     # locks, no look-ahead, JavaScript equal to Python
     node test_board_logic.mjs                 # the page's functions on their own
+    node test_series_strip.mjs                # the band of games 1 to 5
     python3 replay.py --made-up               # the replay on invented teams, no hackathon data needed
     python3 replay.py draft.sqlite            # first table
     python3 calibrate.py draft.sqlite         # percentages
@@ -93,8 +94,10 @@ In PyCharm the replay is in the run configurations: "Replay drafts in order (mad
 
 - `brief/coach_brief.py`: a printed summary of one opponent's bans and picks. [Example with made-up teams](https://selenium132.github.io/cloud9-fearless-draft/brief/demo/brief_madeup.html).
 - `web/`: the first version, a pool counter and series planner.
-- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used. The board was inspected, fixed, tested and debugged in PyCharm ([session record](inspection_results/2026-12-22_ide/SUMMARY.md)), and the replay and the board tests were run there ([record](inspection_results/2026-12-22_replay/SUMMARY.md)). A syntax error in the newest file was found and fixed there ([record](inspection_results/2026-12-22_next_game/SUMMARY.md)).
+- [AI_SHOWCASE.md](AI_SHOWCASE.md): which JetBrains tools were used, for what, and what was not used. The board was inspected, fixed, tested and debugged in PyCharm ([session record](inspection_results/2026-12-22_ide/SUMMARY.md)), and the replay and the board tests were run there ([record](inspection_results/2026-12-22_replay/SUMMARY.md)). A syntax error in the next-game file was found and fixed there ([record](inspection_results/2026-12-22_next_game/SUMMARY.md)), and the new board was inspected and tested there on 12/23 ([record](inspection_results/2026-12-23_board/SUMMARY.md)).
 
 ## Data and license
 
-Code: MIT. The hosted page holds counts per player and the draft records of eight Cloud9 series, taken from the GRID data provided for the hackathon. The organizers confirmed on the hackathon forum that a public demo may show such results; the source files are not included and stay under their own license. Not made or endorsed by Cloud9, JetBrains, GRID or Riot Games.
+Code: MIT. Typeface: Barlow Semi Condensed, SIL Open Font License (`brief/fonts/OFL-LICENSE`). The role marks are our own; no Riot Games artwork is used. The hosted page holds counts per player and the draft records of eight Cloud9 series, taken from the GRID data provided for the hackathon. The organizers confirmed on the hackathon forum that a public demo may show such results; the source files are not included and stay under their own license. Not made or endorsed by Cloud9, JetBrains or GRID.
+
+What's Left isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

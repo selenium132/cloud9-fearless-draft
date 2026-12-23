@@ -72,7 +72,7 @@ The earlier version barely beat role popularity because both counted picks and i
 
 ## Take it or ban it (`plans.py`, `ahead()` in `board_logic.js`)
 
-A pick closes the champion for the series, a ban for one game. For one champion the page plays the rest of this game's picks 2,000 times, once with the champion picked by our player and once with it banned. Each player who has not picked draws a champion with the board's chances; a champion drawn once is closed for everybody. The random numbers are the same for both choices, so a difference between the columns is not noise from the draw. Then the next game is read: which strong champions are open (three games, the last within 60 days), and the chance that the opponent picks the banned champion, before the bans of that game.
+A pick closes the champion for the series, a ban for one game. For one champion the page plays the rest of this game's picks 2,000 times, once with the champion picked by our player and once with it banned. Each player who has not picked draws a champion with the board's chances; a champion drawn once is closed for everybody. The random numbers are the same for both choices, so a difference between the two sides is not noise from the draw. Then the next game is read: which comfort picks are open (at least three games when the series began, the last within 60 days; called strong champions in the code), and the chance that the opponent picks the banned champion, before the bans of that game.
 
 Not in it: later bans of this game, the order of the two sides, and which side gets to pick first. The page assumes that we get the champion, or that it is still there when we ban it.
 

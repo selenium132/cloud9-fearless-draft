@@ -1,19 +1,35 @@
-# Demo video script (target 2:40, hard limit under 3:00)
+# Demo video script (v10)
 
-Screen: the live page `alert_view.html` served from the public build, plus a terminal for the test run. No Riot logos, art or music. Champion names appear as plain text only. A small footer states that the tool is unofficial and not endorsed by Riot Games.
+About 2:05. The screen is the public page. The voice is synthetic (Kokoro). No Riot logos, art or music; champion names are plain text.
 
-| Time | Screen | Narration |
-|---|---|---|
-| 0:00-0:10 | Title card, then the alert page | "Coaches prepare Fearless Draft with spreadsheets. This tool tracks which champions are still available, role by role, as a series goes on." |
-| 0:10-0:15 | Series plan table at the top of the page (label on screen: synthetic example data) | "For one role pool, the planner picks champions for games 1 to 5 under the locks and shows where a frequency baseline runs out. This is synthetic data, not a real team." |
-| 0:15-0:40 | Page with 0 games played: five roles, about 90 champions each | "Real role pools come from the public GRID data: 3,477 team-games, built by a script the user runs locally. No data is stored in the repository." |
-| 0:40-1:10 | Move the games slider 0 to 2 | "In Fearless, a picked champion is locked for the rest of the series. After two games each role has lost champions." |
-| 1:10-1:50 | Slider at game 3 to 5; roles at or below the threshold turn red with ALERT | "At Game 3, 4 and 5 the pool shrinks. A role at or below the threshold is flagged. Here Support is the first to run low." (Check on screen which role flags first; say what is shown.) |
-| 1:50-2:00 | Ban priority list | "The ban list puts the scarcest roles first, so a coach sees which ban removes the last good options." |
-| 2:00-2:10 | Lock rule selector: pick, then pick+ban | "The contest text does not say whether banned champions are locked, so the rule is a switch. The alert changes with it." |
-| 2:10-2:25 | Tendency panel: team, game number, minN | "For an opponent, each game number lists picks and bans as n out of N series. Below minN the page says Low sample and gives no recommendation. A champion the opponent often picked and that is now locked is flagged." (Use only rows actually loaded; say if they are synthetic.) |
-| 2:25-2:40 | Terminal: `node web/test_draft.mjs` passes | "The state machine has tests. Setup steps and the JetBrains tools used are in the repository." |
+1. This is What's Left, for League of Legends coaches. Watch what two games take away.
 
-Before recording: the only JetBrains use so far is a headless PyCharm inspection (no IDE window; evidence is `JETBRAINS_INSPECTION_RESULTS.md`). A JetBrains segment may show that file or the terminal command, or an IDE window or Junie run only if one actually happens. Do not narrate tools that were not used.
+2. In a Fearless series, a champion picked once is gone for both teams.
 
-Scene note for 1:10-1:50 (synthetic fixture, say so on screen): with threshold 6 the page shows 10 left per role after 2 games, 8 after 3, and all five roles flagged at 6 after 4 games, i.e. before Game 5. Narrate these numbers only if the screen shows them.
+3. LYON began with nineteen comfort picks: champions a player has picked three times or more, and picked lately. Before game three, ten are left.
+
+4. So one move in game three also decides what is left for game four. The board makes that visible before you make it.
+
+5. Here are the three champions LYON is most likely to pick. Let's look at Wukong. Take it, or ban it?
+
+6. One click, and game four opens twice. On the left, we take Wukong. On the right, we ban it.
+
+7. Take it, and it is gone for both teams. Inspired, their jungler, has 0.8 comfort picks left for game four.
+
+8. Ban it, and it comes back in game four. Then Inspired has 1.7.
+
+9. Our side moves too. If Blaber plays Wukong now, his Jarvan the Fourth is open next game 94 percent of the time. After a ban, 84.
+
+10. Say we take it. The board drops Wukong for both teams, and moves on to the next name.
+
+11. In the draft room, enter bans and picks as they happen. Striped means banned, back next game. Empty means picked, gone.
+
+12. It works on a phone too.
+
+13. Can you trust the look ahead? We replayed 219 later series. With six bans in, it said 76.1 percent of comfort picks would stay open. 76.2 did.
+
+14. The three names are a starting point. In games three to five, a simple count finds as many, and the page says so. The gap between taking and banning is simulated.
+
+15. The new board was tested and inspected in PyCharm. It found a variable we did not need, and its quick fix removed it. All thirteen board tests pass there.
+
+16. What's Left. See what one move leaves for the next game.

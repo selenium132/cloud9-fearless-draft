@@ -22,7 +22,8 @@ const niceDate = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB",
 
 // One entry per series: what is gone (by game) and what is banned (by game). Kept while you move around.
 const states = DATA.matchups.map(x => ({ gone: record(x, x.record.length), bans: {} }));
-let at, m, game, focus, fromRow, shown, choice, everyone = false;
+let replayOn = false, forecast = null;  // forecast: comfort picks open in the next game after a take and after a ban
+let at, m, game, sel, shown, next = false, replaying = 0;  // sel: the champion looked at; next: showing the two next games
 
 function record(series, games) {
   return series.record.slice(0, games).flatMap((g, i) =>
@@ -56,7 +57,7 @@ function sideScores(x, state, n, side, count) {
 const theirs = () => sideScores(m, states[at], game, "t", bans().length);
 
 function openSeries(i) { at = i; m = DATA.matchups[i]; openGame(played() ? Math.min(3, lastGame()) : 1); }
-function openGame(n) { game = n; focus = choice = null; shown = false; draw(); }
+function openGame(n) { game = n; sel = null; next = shown = false; draw(); }
 
 function history(p, c) {
   const v = p.own[c];
@@ -91,25 +92,83 @@ function advice(e, take) {
   return p ? `${start} On your side, ${p.name} has ${plural(p.v[1], "game")} on it, last on ${niceDate(p.v[2])}.` : `${start} No one on your side has played it.`;
 }
 
-function drawTop(list) {
-  const top = list.slice(0, 3), take = chooseTake(top);
-  $("decide").textContent = headline(top, take);
-  $("top").innerHTML = top.map(e => `<div class="pick"><div class="n">${pct(five(e.s))}<small>chance they pick it</small></div>
-<div><button class="c" type="button" data-why="${esc(e.c)}">${esc(e.c)}</button>
-<p>${who(e).map(esc).join("<br>")}</p><p class="do">${esc(advice(e, take))}</p></div>
-<div class="acts">${banNext() ? `<button type="button" data-put="banU" data-c="${esc(e.c)}">We ban</button>`
-  : `<button type="button" data-put="t" data-c="${esc(e.c)}">They pick</button><button type="button" data-put="u" data-c="${esc(e.c)}">We pick</button>`}
-${canPlan() ? `<button type="button" data-plan="${esc(e.c)}">Take or ban?</button>` : ""}</div></div>`).join("");
-  drawTrack(top.length);
+// The players' comfort picks as the series began: strong() with nothing gone. They stay in this order while the series runs.
+const pools = () => {
+  return m.pools || (m.pools = {
+    t: m.them.map(p => strong(p, m.asof, new Set())),
+    u: m.us.map(p => strong(p, m.asof, new Set()))
+  });
+};
+const countLeft = (side, gone) => pools()[side].flat().filter(x => !gone.has(x.c)).length;
+const goneBefore = n => new Set(gone().filter(x => x.g < n).map(x => x.c));
+const GLYPH = ["M5 21V5h16M10 21V10h11", "M5 5c8 4 9 9 8 17M21 5c-8 4-9 9-8 17", "M5 21 21 5M5 13V5h8M21 13v8h-8", "M21 5v16H5M16 5v11H5", "M13 4v18M4 10l9 4 9-4M8 18l5 4 5-4"];  // our own marks, one per role
+const glyph = r => `<svg viewBox="0 0 26 26" role="img" aria-label="${ROLES[r]}"><path d="${GLYPH[r]}"/></svg>`;
+
+// Which player gets which of a side's picks in this game: champion or undefined per player, by the rule of seats().
+function seatOf(side, picks) {
+  const five = sideScores(m, states[at], game, side, bans().length), out = [];
+  picks.forEach((c, i) => {
+    const before = seats(five, picks.slice(0, i));
+    for (const p of seats(five, picks.slice(0, i + 1))) if (!before.has(p)) out[p] = c;
+  });
+  return out;
+}
+
+// One picture of the board. gone: champion -> game it was picked in; shut: banned now; slots: this game's pick per player.
+function stageHtml(gone, shut, slots, likely, hit) {
+  const chips = (side, i) => {
+    const pool = pools()[side][i].map(x => x.c), extra = side === "t" ? likely.filter(e => e.by[0].i === i && !pool.includes(e.c)).map(e => e.c) : [];
+    return [...pool, ...extra].map(c => {
+      const g = gone.get(c), e = side === "t" && likely.find(x => x.c === c && x.by[0].i === i), out = g || shut.has(c);
+      const cls = ["chip", g ? "gone" : shut.has(c) ? "ban" : extra.includes(c) ? "new" : "", c === sel ? "sel" : "", c === hit ? "hit" : "", slots[side][i] === c ? "done" : ""].filter(Boolean).join(" ");
+      return `<button type="button" class="${cls}" data-sel="${esc(c)}" title="${esc(c)}: ${g ? `picked in game ${g}, gone for the series` : shut.has(c) ? "banned in this game, open again in the next" : esc(history(m[side === "t" ? "them" : "us"][i], c))}">${esc(c)}${e && !out ? `<b>${pct(five(e.s))}</b>` : ""}</button>`;
+    }).join("");
+  };
+  const total = side => pools()[side].flat().length, left = side => pools()[side].flat().filter(x => !gone.has(x.c)).length;
+  const score = (side, name) => `<div class="side ${side}"><span>${esc(name)}</span> <em>${left(side)}</em><small>of ${total(side)} comfort picks left</small></div>`;
+  const banned = side => [...shut].filter(x => x[1] === side).map(([c]) => `<button type="button" data-unban="${esc(c)}" title="Undo this ban">${esc(c)}</button>`).join("");
+  const slot = (side, i) => slots[side][i] ? `<button type="button" class="slot ${side} on" title="Undo this pick" data-g="${game}" data-open="${esc(slots[side][i])}">${esc(slots[side][i])}</button>` : `<div class="slot ${side}"></div>`;
+  return `<div class="stage"><div class="score${shut.size ? "" : " nobans"}">${score("u", DATA.us)}<div class="bans">${played() && !shut.size && !replayOn ? `<button type="button" id="six">Load the six real first bans</button>` : `<p>${replayOn ? "Bans not shown" : esc(step())}</p>`}<div>${banned("u")}</div><div>${banned("t")}</div></div>${score("t", m.opponent)}</div>
+${ROLES.map((_, i) => `<div class="row"><div class="half u"><h3>${esc(m.us[i].name)}</h3><div class="chips">${chips("u", i)}</div></div><div class="mid">${slot("u", i)}${glyph(i)}${slot("t", i)}</div><div class="half t"><h3>${esc(m.them[i].name)}</h3><div class="chips">${chips("t", i)}</div></div></div>`).join("")}</div>`;
+}
+
+// Where the draft is: six bans, six picks, four bans, four picks.
+function step() {
+  const b = bans().length, p = picksNow("t").length + picksNow("u").length;
+  return b < 6 && !p ? `First bans: ${b} of 6` : p < 6 ? `First picks: ${p} of 6` : b < MAX_BANS ? `Second bans: ${b - 6} of 4` : p < 10 ? `Last picks: ${p - 6} of 4` : "Draft complete";
+}
+
+const hasPast = () => game > 1 && missing() <= 0;
+function drawStage(list) {
+  const slots = { t: seatOf("t", picksNow("t")), u: seatOf("u", picksNow("u")) };
+  const html = stageHtml(new Map(gone().map(x => [x.c, x.g])), new Map(bans().map(b => [b.c, b.t])), slots, list.slice(0, 3));
+  $("stage").innerHTML = html + `<div class="key"><span class="open"><i class="a"></i>Open comfort pick: 3+ games, last within 60 days</span><span><i class="b"></i>Picked: gone for series</span><span><i class="c"></i>Banned: back next game</span>${hasPast() ? '<button type="button" id="replay">Replay the picks</button>' : ""}</div>`;
+}
+
+// Show the picks of the earlier games one after the other. The data has no order across the two teams, so it goes by role.
+function replay() {
+  replayOn = true;
+  const run = ++replaying, all = gone().filter(x => x.g < game), order = [];
+  for (let g = 1; g < game; g++) for (let i = 0; i < 5; i++) for (const t of ["u", "t"]) order.push(all.filter(x => x.g === g && x.t === t)[i]);
+  const show = k => {
+    if (run !== replaying) return;
+    if (k > order.length) { draw(); return; }
+    const past = order.slice(0, k), last = past.at(-1), slots = { u: [], t: [] };
+    if (last) for (const t of ["u", "t"]) slots[t] = past.filter(x => x.g === last.g && x.t === t).map(x => x.c);
+    $("title").textContent = last ? `Game ${last.g}: ${last.t === "u" ? DATA.us : m.opponent} picks ${last.c}` : "Before game 1, everything is open";
+    $("stage").innerHTML = stageHtml(new Map(past.map(x => [x.c, x.g])), new Map(), slots, [], last?.c) + '<div class="key"><button type="button" id="replay">Stop</button></div>';
+    setTimeout(show, k && k % 10 ? 330 : 900, k + 1);
+  };
+  show(0);
 }
 
 const WHEN = { before: "before any ban", six: "with the first six bans in", picking: "once they have started picking", second: "in the second round of bans", ten: "with all ten bans in" };
 
 // This board against two lists that do not know the opponent, at this point of the draft.
 function drawTrack(any) {
-  if (!any) { $("track").innerHTML = ""; return; }
-  if (!checked()) {
-    $("track").innerHTML = `<p>${missing() > 0 ? "Enter all earlier picks of the series to see how often this board is right." : "How often the board is right was not measured at this point. It is shown before any ban, with six bans in, each time they are about to pick again, in the second round of bans and when all ten bans are in, if the draft is entered in the official order."}</p>`;
+  if (!any || !checked()) {
+    $("honest").textContent = "";
+    $("track").innerHTML = `<p>${missing() > 0 ? "Enter all earlier picks of the series to see how often the names are right." : "This was not measured at this point. It is shown before any ban, with six bans in, each time they are about to pick again, in the second round of bans and when all ten bans are in, if the draft is entered in the official order."}</p>`;
     return;
   }
   const t = DATA.track[now()], here = game > 2 ? t.late : t.early, games = game > 2 ? "games 3 to 5" : "games 1 and 2";
@@ -120,11 +179,13 @@ function drawTrack(any) {
   const verdict = lead[0] > 0 ? `The full board is ${pt(here.board - here[best[0]])} points above ${best[2]} alone.`
     : `Here ${best[2]} alone does as well: the difference of ${pt(here.board - here[best[0]])} points is within chance.`;
   const list = rates => plainList(rates, m.them, closed(), picksNow("t")).map(esc).join(", ");
-  $("track").innerHTML = `<h2>How often the three names were picked in ${games}, ${WHEN[now()]}</h2>
+  $("honest").textContent = `The three likeliest names are a starting point: in ${games}, ${WHEN[now()]}, ${(here.board * 100).toFixed(1)}% of them were picked. ${best[2][0].toUpperCase() + best[2].slice(1)} alone gets ${(here[best[0]] * 100).toFixed(1)}%.`;
+  $("track").innerHTML = `<p>Names picked in ${games}, ${WHEN[now()]}</p>
 ${bar("This board", here.board, "a")}${bar("Open rate only", here.open, "b")}${bar("Role popularity only", here.role, "b")}
-<p><b>${verdict}</b> ${DATA.track.series} later series, ${here.n.toLocaleString("en-US")} names; a name banned afterwards is a miss.</p>
+<p style="margin-top:12px"><b>${verdict}</b> ${DATA.track.series} later series, ${here.n.toLocaleString("en-US")} names; a name banned afterwards is a miss.</p>
 <p>Board minus open rate in points, with 95% interval: ${against(here, "open", "gapOpen")} in ${games}, ${against(t.all, "open", "gapOpen")} in all games.</p>
-<p>The two lists do not know the opponent. <b>Open rate</b>, how often a role picks a champion when it is neither gone nor banned: ${list(m.open)}. <b>Role popularity</b>, share of the role's picks: ${list(m.share)}.</p>`;
+<p>The two lists do not know the opponent. <b>Open rate</b>, how often a role picks a champion when it is neither gone nor banned: ${list(m.open)}. <b>Role popularity</b>, share of the role's picks: ${list(m.share)}.</p>
+<p>A percentage beside a name is the chance that one of their five picks it in this game. If it is banned or taken first, that counts as not picked. It is not the chance to win. With all ten bans in, percentages above 20% have read 2 to 5 points high.</p>`;
 }
 
 // Take it or ban it: the rest of this game is played many times, then the next game is read (ahead() in board_logic.js).
@@ -150,74 +211,76 @@ function planFor(champ, how) {
   return { ...out, picker, locked, chance: chance(DATA.curves.before.team, out.theirs.get(champ)) };
 }
 
-function drawPlan(list) {
-  const box = $("plan"), top = list.slice(0, 3);
-  if (!canPlan() || !top.length) { box.hidden = true; return; }
-  box.hidden = false;
-  if (!choice || !list.some(e => e.c === choice)) choice = (chooseTake(top) || top[0]).c;
-  const c = choice, n = game + 1, take = planFor(c, "take"), ban = planFor(c, "ban"), already = new Set(gone().map(x => x.c));
-  const people = [...m.them.map(p => ({ p, side: "t" })), ...m.us.map(p => ({ p, side: "u" }))]
-    .map(x => ({ ...x, good: strong(x.p, m.asof, already) }));
-  const sum = (plan, side) => people.filter(x => x.side === side).flatMap(x => x.good).reduce((a, g) => a + plan.open.get(g.c), 0).toFixed(1);
-  const total = side => people.filter(x => x.side === side).flatMap(x => x.good).length;
-  const cell = (plan, x) => x.good.slice(0, 5).map(g => plan.locked.has(g.c) ? `<span class="off">${esc(g.c)}</span>`
-    : `<span${g.c === c ? ' class="hot"' : ""}>${esc(g.c)} ${pct(plan.open.get(g.c))}</span>`).join("") || "None";
-  const main = x => x.good.some(g => g.c === c) || (x.side === "u" && x.p === m.us[take.picker]) || (x.side === "t" && x.p === m.them[list.find(e => e.c === c).by[0].i]);
-  const rows = people.filter(x => everyone || main(x)), f = DATA.plans, share = k => pct((f.fate[k] || 0) / f.banned.cases);
-  // The strong champion whose chance to stay open moves most, other than the one being compared.
-  const move = people.flatMap(x => x.good.map(g => ({ x, c: g.c, d: Math.abs(take.open.get(g.c) - ban.open.get(g.c)) })))
-    .filter(e => e.c !== c).sort((a, b) => b.d - a.d)[0];
-  const names = [...new Set([...top.map(e => e.c), c])];
-  box.innerHTML = `<h2>Take ${esc(c)} or ban it? What is left in game ${n}</h2>
-<div class="tabs" role="group" aria-label="Champion to compare">${names.map(x => `<button type="button" data-choice="${esc(x)}" aria-pressed="${x === c}">${esc(x)}</button>`).join("")}</div>
-<table class="plans"><thead><tr><th></th><th>We take it</th><th>We ban it${banNext() ? "" : " in the second round"}</th></tr></thead><tbody>
-<tr><th scope="row">${esc(c)} in game ${n}</th><td>Gone for both teams. ${esc(m.us[take.picker].name)} is on it now.</td><td>Open again when game ${n} starts. <b>${pct(ban.chance)}</b> chance that ${esc(m.opponent)} picks it. You can take it then, or need another ban.${banNext() ? "" : " This assumes that nobody picks it before you ban it."}</td></tr>
-${move && move.d >= .05 ? `<tr><th scope="row">Biggest other change <small>${esc(move.c)}, ${esc(move.x.p.name)}'s champion</small></th>${[take, ban].map(p => `<td>${esc(move.c)} still open: <b>${pct(p.open.get(move.c))}</b></td>`).join("")}</tr>` : ""}
-${[["t", m.opponent], ["u", DATA.us]].map(([s, name]) => `<tr><th scope="row">${esc(name)}, all five <small>strong champions still open</small></th><td>about ${sum(take, s)} of ${total(s)}</td><td>about ${sum(ban, s)} of ${total(s)}</td></tr>`).join("")}
-${rows.map(x => `<tr><th scope="row">${esc(x.p.name)} <small>${ROLES[x.p.role]}, ${esc(x.side === "t" ? m.opponent : DATA.us)}</small></th><td>${cell(take, x)}</td><td>${cell(ban, x)}</td></tr>`).join("")}
-</tbody></table>
-<button type="button" id="everyone">${everyone ? "Show only the players on it" : "Show all ten players"}</button>
-<p class="note">Strong: at least three games, the last within 60 days; up to five shown, most played lately first. A percentage beside a name is the chance that it is still open in game ${n}. The rest of this game's picks are played 2,000 times with the board's chances; later bans of this game are not.</p>
-<p class="note">This is a simulation. On ${DATA.track.series} later series its forecast before the first ban was that strong champions stay open ${pct(f.open.forecast)} of the time, and ${pct(f.open.happened)} did; with six bans in, ${pct(f.open_six.forecast)} and ${pct(f.open_six.happened)}. What the choice that was not made would have brought cannot be checked on old games. Of ${f.banned.cases} names on the board that were then banned, ${share("banned again")} were banned again in the next game, ${share("picked by them")} were picked by the opponent (forecast ${pct(f.banned.forecast)}) and ${share("picked by us")} by the side that had banned them.</p>`;
+// The next game after taking the champion and after banning it, side by side.
+const points = n => n.toFixed(1);
+function drawNext() {
+  const c = sel, n = game + 1, take = planFor(c, "take"), ban = planFor(c, "ban"), lost = new Set(gone().map(x => x.c));
+  const left = { t: pools().t.map(p => p.filter(x => !lost.has(x.c))), u: pools().u.map(p => p.filter(x => !lost.has(x.c))) };
+  const sum = (plan, side) => left[side].flat().reduce((a, x) => a + plan.open.get(x.c), 0), diff = side => +points(sum(take, side)) - +points(sum(ban, side));
+  const moved = x => x.c !== c && Math.abs(take.open.get(x.c) - ban.open.get(x.c)) >= .045;
+  const loud = i => ["t", "u"].some(s => left[s][i].some(x => x.c === c || moved(x)));
+  const chip = (plan, x, loudNow) => plan.locked.has(x.c) ? `<span class="chip gone key1">${esc(x.c)}</span>`
+    : `<span class="chip${x.c === c ? " key1" : ""}" style="--w:${pct(plan.open.get(x.c))}">${esc(x.c)}${loudNow ? `<b>${pct(plan.open.get(x.c))}</b>` : ""}</span>`;
+  // The opponent who loses most between the two, by comfort picks expected open.
+  const each = (plan, i) => left.t[i].reduce((a, x) => a + plan.open.get(x.c), 0), hurt = [0, 1, 2, 3, 4].sort((a, b) => (each(take, a) - each(ban, a)) - (each(take, b) - each(ban, b)))[0];
+  forecast = { us: [sum(take, "u"), sum(ban, "u")], them: [sum(take, "t"), sum(ban, "t")] };
+  const board = (plan, how) => `<section class="next" aria-label="Game ${n} if we ${how} ${esc(c)}"><header><h2>${how === "take" ? `Take ${esc(c)}` : `Ban ${esc(c)}`}</h2>${how === "take" || banNext() ? `<button type="button" data-put="${how === "take" ? "u" : "banU"}" data-c="${esc(c)}">We ${how} it</button>` : ""}</header>
+<p>${how === "take" ? `Gone for both teams. ${esc(m.us[plan.picker].name)} plays it now.` : `Back in game ${n}: ${esc(m.opponent)} picks it <b>${pct(plan.chance)}</b> of the time.${banNext() ? "" : " If it is still open at our second bans."}`}</p>
+<div class="score">${[["u", DATA.us], ["t", m.opponent]].map(([s, name]) => `<div class="side ${s}"><em>${points(sum(plan, s))}</em><small>of ${left[s].flat().length} open for</small><span>${esc(name)}</span><div class="gauge"><i style="width:${left[s].flat().length ? sum(plan, s) / left[s].flat().length * 100 : 0}%"></i></div></div>`).join("")}</div>
+${ROLES.map((_, i) => `<div class="row${loud(i) ? "" : " quiet"}">${["u", "t"].map(s => `<div class="half ${s}"><span class="who">${esc(m[s === "t" ? "them" : "us"][i].name)}</span><div class="chips">${left[s][i].map(x => chip(plan, x, loud(i))).join("")}</div></div>`).join("")}</div>`).join("")}</section>`;
+  const d = diff("t");
+  const a = points(each(take, hurt)), b = points(each(ban, hurt));
+  $("title").textContent = +b - +a >= .05 ? `${m.them[hurt].name} in game ${n}: ${a} comfort picks if we take ${c}, ${b} if we ban it`
+    : Math.abs(d) < .05 ? `Take or ban ${c}, ${m.opponent} has as many comfort picks in game ${n}`
+    : `If we take ${c}, ${m.opponent} has ${points(Math.abs(d))} ${d < 0 ? "fewer" : "more"} comfort picks in game ${n} than if we ban it`;
+  $("stage").innerHTML = `<div class="two">${board(take, "take")}${board(ban, "ban")}</div>
+<div class="key"><span>From 2,000 simulations. A percentage is the chance that the champion is still open when game ${n} starts.</span><button type="button" id="all">Show all five roles</button></div>`;
+}
+function drawHow() {
+  const f = DATA.plans, share = k => pct((f.fate[k] || 0) / f.banned.cases);
+  $("how").innerHTML = `<p>A comfort pick is a champion the player had at least three games on when the series began, the last within 60 days. The rest of this game's picks are played 2,000 times with the board's chances; later bans of this game are not.</p>
+<p>This is a simulation. On ${DATA.track.series} later series its forecast before the first ban was that comfort picks stay open ${pct(f.open.forecast)} of the time, and ${pct(f.open.happened)} did; with six bans in, ${pct(f.open_six.forecast)} and ${pct(f.open_six.happened)}.</p>
+<p>What the choice that was not made would have brought cannot be checked on old games. Of ${f.banned.cases} names on the board that were then banned, ${share("banned again")} were banned again in the next game, ${share("picked by them")} were picked by the opponent (forecast ${pct(f.banned.forecast)}) and ${share("picked by us")} by the side that had banned them.</p>`;
 }
 
 function drawWhy(list) {
-  if (!focus && !list.length) { $("why").innerHTML = "<h2>Nothing left to deal with</h2><p>Choose the next game above.</p>"; return; }
-  const c = focus || list[0].c, e = list.find(x => x.c === c);
-  const i = e ? e.by[0].i : 0, p = m.them[i], role = m.share[p.role][c] || 0, open = m.open[p.role][c] || 0;
+  const c = sel;
+  $("dWhy").hidden = !c;
+  if (!c) return;
+  const e = list.find(x => x.c === c), i = e ? e.by[0].i : 0, p = m.them[i], role = m.share[p.role][c] || 0, open = m.open[p.role][c] || 0;
   const mine = m.us.filter(x => x.own[c]).map(x => `${x.name} ${history(x, c)}`);
-  const next = shares(theirs()[i], new Set([...closed(), c])).slice(0, 2);
-  $("why").innerHTML = `<h2>Why ${esc(c)}${e ? `: ${pct(five(e.s))}` : ""}</h2><dl>
-<dt>Who would pick it</dt><dd>${e ? who(e).map(esc).join("<br>") : "Already gone."}</dd>
+  const after = shares(theirs()[i], new Set([...closed(), c])).slice(0, 2), top = list.slice(0, 3);
+  $("whyTitle").textContent = e ? `Why ${c} is at ${pct(five(e.s))}` : `${c} is not open in this game`;
+  $("why").innerHTML = `<dl>${e ? `<dt>Our move</dt><dd>${esc(advice(e, chooseTake(top)))}</dd>
+<dt>Who would pick it</dt><dd>${who(e).map(esc).join("<br>")}</dd>` : ""}
 <dt>${ROLES[p.role]} picks by all teams lately</dt><dd>${(role * 100).toFixed(1)}% were ${esc(c)}. When it was neither gone nor banned, teams picked it there about ${(open * 100).toFixed(0)}% of the time (recent games count more).</dd>
-<dt>If it is gone, expect from ${esc(p.name)}</dt><dd>${next.map(x => `${esc(x.c)} ${pct(one(x.s))}`).join(", ")}</dd>
+<dt>If it is gone, expect from ${esc(p.name)}</dt><dd>${after.map(x => `${esc(x.c)} ${pct(one(x.s))}`).join(", ")}</dd>
 <dt>Your side on it</dt><dd>${mine.length ? mine.map(esc).join("<br>") : "No games"}</dd></dl>`;
 }
 
 function drawFive(shut) {
-  const list = theirs();
-  $("fiveTitle").textContent = `${m.opponent}'s five players`;
-  const done = seated("t");
-  $("five").innerHTML = m.them.map((p, i) => {
-    const top = shares(list[i], shut).slice(0, 3), lost = goneGames(p, new Set(gone().map(x => x.c)));
-    return `<tr><th scope="row">${esc(p.name)} <span style="font-weight:400;color:var(--soft)">${ROLES[p.role]}</span></th>
-<td class="g">${lost} of ${p.games} (${p.games ? pct(lost / p.games) : "0%"})<span class="m"> past games on champions now gone</span></td>` + (done.has(i) ? '<td colspan="3">Has picked in this game</td>' : top.map(x =>
-      `<td><button type="button" data-why="${esc(x.c)}" style="--w:${pct(one(x.s))}">${esc(x.c)}<b>${pct(one(x.s))}</b></button></td>`).join("")) + "</tr>";
-  }).join("");
+  const list = theirs(), done = seated("t");
+  $("fiveTitle").textContent = `What each ${m.opponent} player is likely to pick`;
+  $("five").innerHTML = m.them.map((p, i) => `<tr><th scope="row">${esc(p.name)}, ${ROLES[p.role]}</th>` +
+    (done.has(i) ? '<td colspan="3">Has picked in this game</td>' : shares(list[i], shut).slice(0, 3).map(x => `<td>${esc(x.c)} ${pct(one(x.s))}</td>`).join("")) + "</tr>").join("");
 }
 
+// Every pick of the series up to now; a tap takes one back.
 function drawGone() {
-  const rows = [];
-  for (let g = 1; g <= game; g++) {
-    const here = gone().filter(x => x.g === g);
-    if (g === game && !here.length) continue;
-    rows.push(`<div>Game ${g}</div><div>${here.map(x =>
-      `<button type="button" class="${x.t}" title="Click to reopen" data-open="${esc(x.c)}" data-g="${g}">${esc(x.c)}</button>`).join("") || "Nothing entered yet"}</div>`);
-  }
-  $("gone").innerHTML = rows.join("") || "<div style='grid-column:1/-1'>Nothing yet. Enter picks and bans as they happen.</div>";
-  $("inGame").hidden = game === 1 || played() > 0;
-  $("inGame").innerHTML = Array.from({ length: game }, (_, i) => `<option value="${game - i}">Game ${game - i}</option>`).join("");
-  $("reset").textContent = played() ? "Back to the real record" : "Clear this series";
+  $("dGone").hidden = !gone().length;
+  $("gone").innerHTML = Array.from({ length: game }, (_, i) => i + 1).filter(g => gone().some(x => x.g === g)).map(g => `<div>Game ${g}</div><div>${gone().filter(x => x.g === g).map(x =>
+    `<button type="button" class="${x.t}" title="Take this pick back" data-open="${esc(x.c)}" data-g="${g}">${esc(x.c)}</button>`).join("")}</div>`).join("");
+}
+
+// Games 1 to 5: what each team had left when the game began, and the picks that cost it.
+function drawStrip() {
+  const total = { u: pools().u.flat().length, t: pools().t.flat().length };
+  $("strip").innerHTML = stripHtml(Array.from({ length: 5 }, (_, i) => {
+    const n = i + 1, g = goneBefore(n), known = n <= game;
+    return { n, state: n < game ? "played" : n === game ? "now" : n <= lastGame() ? "later" : "none",
+      us: { name: DATA.us, left: known ? countLeft("u", g) : null, total: total.u }, them: { name: m.opponent, left: known ? countLeft("t", g) : null, total: total.t },
+      either: next && n === game + 1 ? forecast : null };
+  }));
 }
 
 // Where each real pick of one played game stood in that player's row, with the first six real bans in.
@@ -231,7 +294,7 @@ const hits = lines => lines.filter(l => l.at >= 1 && l.at <= 3).length;
 const demo = DATA.matchups.flatMap(x => x.record.map((_, i) => hits(checkGame(x, i + 1))));
 
 function drawCheck() {
-  $("checkTitle").textContent = played() ? `What ${m.opponent} really picked` : "";
+  $("checkTitle").textContent = `What ${m.opponent} really picked`; $("dCheck").hidden = !played();
   if (!played()) { $("check").innerHTML = ""; return; }
   if (!shown) { $("check").innerHTML = `<p>This game has been played. The board uses only games from before the series, plus the picks already gone.</p><button type="button" id="show">Show the real picks</button>`; return; }
   const lines = checkGame(m, game), g = m.record[game - 1];
@@ -239,42 +302,37 @@ function drawCheck() {
 <p>These places are with the first six real bans in: ${hits(lines)} of 5 were in the first three of the player's row. Over the ${demo.length} games on this page it is ${Math.round(demo.reduce((a, b) => a + b, 0) / demo.length / 5 * 100)}%, over ${DATA.track.series} later series of all teams ${pct(DATA.track.row)}.</p><p>Banned in the real game: ${esc([...g.usBans, ...g.themBans].join(", "))}.</p>`;
 }
 
-// What is in so far, above the names, newest first.
-function drawEnter() {
-  const n = (side, a) => thisGame().filter(x => x.t === side && x.a === a).length;
-  const six = played() && bans().length < 6 ? ' <button type="button" id="six">Restart this game with its six real bans</button>' : "";
-  $("count").innerHTML = `<b>Game ${game} so far:</b> bans ${n("u", "ban")} ours, ${n("t", "ban")} theirs. Picks ${n("u", "pick")} ours, ${n("t", "pick")} theirs.${six}`;
-  $("log").innerHTML = thisGame().reverse().map(x => `<button type="button" class="${x.a === "ban" ? "ban" : "in"} ${x.t}" ${x.a === "ban" ? "data-unban" : `data-g="${game}" data-open`}="${esc(x.c)}" aria-label="Undo: ${x.t === "t" ? "they" : "we"} ${x.a === "ban" ? "banned" : "picked"} ${esc(x.c)}">${esc(x.c)} ×</button>`).join("");
-}
-
-const narrow = matchMedia("(max-width:820px)");
 function draw() {
+  replaying++; replayOn = false;
   // Keep the keyboard where it was: the same button exists again after drawing.
-  const was = document.activeElement?.closest?.("button"), key = was && Object.entries(was.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join("");
-  document.querySelector(".main").append($("why"));
+  const was = document.activeElement?.closest?.("button"), key = was && (was.id ? "#" + was.id : Object.entries(was.dataset).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join(""));
   render();
-  // On a phone the reasons open under the name that was tapped.
-  const tapped = focus && narrow.matches && document.querySelector(`${fromRow ? "#five" : "#top"} [data-why="${CSS.escape(focus)}"]`);
-  if (tapped) {
-    (fromRow ? tapped.closest("table") : tapped.closest(".pick")).after($("why"));
-    if (fromRow) $("why").scrollIntoView({ block: "nearest" });
-  }
   if (was && !was.isConnected) (key ? document.querySelector(key) : null)?.focus({ preventScroll: true });
 }
 
 function render() {
-  const shut = closed(), list = openBoard();
+  const shut = closed(), list = openBoard(), top = list.slice(0, 3);
   const n = gone().filter(x => x.g < game).length, want = 10 * (game - 1);
-  $("games").innerHTML = Array.from({ length: lastGame() }, (_, i) =>
-    `<button type="button" data-game="${i + 1}" aria-pressed="${i + 1 === game}" aria-label="Game ${i + 1}">${i ? "" : "Game "}${i + 1}</button>`).join("");
-  $("title").textContent = game === 1 ? `Game 1 against ${m.opponent}: ${shut.size ? "the draft is on." : "everything is open."}` : `Game ${game} against ${m.opponent}: ${n} champions are gone.`;
-  $("sub").textContent = (m.date ? `As it stood before the series of ${niceDate(m.date)}.` : "Upcoming series.") +
-    (n < want ? ` ${want - n} of the ${want} earlier picks are not entered yet.` : " In Fearless, a champion picked once cannot be picked again by either team.") + (whatIf(game) ? " What-if: picks you typed replace the real ones from there on." : "");
-  drawEnter(); drawTop(list); drawWhy(list); drawPlan(list); drawFive(shut); drawGone(); drawCheck();
+  if (!sel || (next && shut.has(sel))) sel = (chooseTake(top) || top[0])?.c || null;
+  const plan = canPlan() && sel && !shut.has(sel) && list.some(e => e.c === sel);
+  next = next && plan;
+  $("title").textContent = n < want ? `Game ${game} against ${m.opponent}: ${want - n} of the ${want} earlier picks are not entered yet.`
+    : !top.length ? `Game ${game}: ${m.opponent}'s five picks are in.`
+    : plan ? `Game ${game} against ${m.opponent}: take ${sel}, or ban it?` : `Game ${game} against ${m.opponent}: ${headline(top, chooseTake(top))}`;
+  const other = plan && !top.some(e => e.c === sel) ? [list.find(e => e.c === sel)] : [];
+  $("likely").innerHTML = top.length ? `<span>${esc(m.opponent)} may pick now</span>` + [...top, ...other].map(e => `<button type="button" data-sel="${esc(e.c)}" aria-pressed="${e.c === sel}">${esc(e.c)}<b>${pct(five(e.s))}</b></button>`).join("") : "";
+  $("go").hidden = !plan && !next;
+  $("go").textContent = next ? `Back to game ${game}` : `See what each leaves for game ${game + 1}`;
+  $("add").hidden = next;
+  $("six2").hidden = !played() || shut.size > gone().length;
+  $("inGame").hidden = game === 1 || played() > 0;
+  $("inGame").innerHTML = Array.from({ length: game }, (_, i) => `<option value="${game - i}">Game ${game - i}</option>`).join("");
+  forecast = null;
+  if (next) drawNext(); else drawStage(list);
+  drawStrip(); drawGone(); drawTrack(top.length); drawWhy(list); drawHow(); drawFive(shut); drawCheck();
+  $("reset").textContent = played() ? "Back to the real record" : "Clear this series";
   $("bansTitle").textContent = `Champions ${m.opponent} is likely to ban first`;
-  $("bans").textContent = firstBans(m.theirBans, m.banShare, DATA.banPrior, shut).map(x => `${x.c} (${x.n})`).join(", ") +
-    `. In brackets: how often it was one of their first three bans in their last ${m.theirBans.games} games. ` +
-    "The order also counts what all teams have banned first lately. Have a second choice ready if your plan needs one of these.";
+  $("bans").innerHTML = `<p>${firstBans(m.theirBans, m.banShare, DATA.banPrior, shut).map(x => `${esc(x.c)} (${x.n})`).join(", ")}</p><p>In brackets: how often it was one of their first three bans in their last ${m.theirBans.games} games. The order also counts what all teams have banned first lately.</p>`;
 }
 
 function planText() {
@@ -303,21 +361,21 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.game) openGame(+d.game);
-  else if (d.why) { focus = d.why; fromRow = !!b.closest("#five"); draw(); fromRow = false; }
-  else if (d.put) { const problem = enter(d.c, d.put, game); if (problem) b.textContent = problem; else { focus = null; draw(); } }
-  else if (d.plan) { choice = d.plan; draw(); $("plan").scrollIntoView({ behavior: "smooth" }); }
-  else if (d.choice) { choice = d.choice; draw(); }
-  else if (b.id === "everyone") { everyone = !everyone; draw(); }
+  else if (b.id === "all") { $("stage").classList.toggle("every"); b.textContent = $("stage").classList.contains("every") ? "Show the roles that change" : "Show all five roles"; }
+  else if (b.id === "replay") { if (b.textContent === "Stop") draw(); else replay(); }
+  else if (b.id === "go") { next = !next; draw(); }
+  else if (d.sel) { sel = d.sel; $("champ").value = closed().has(sel) ? "" : sel; document.body.classList.toggle("typing", !closed().has(sel)); draw(); }
+  else if (d.put) { const problem = enter(d.c, d.put, game); if (problem) b.textContent = problem; else { sel = null; next = false; draw(); } }
   else if (d.unban) { states[at].bans[game] = bans().filter(x => x.c !== d.unban); draw(); }
-  else if (d.open) { states[at].gone = states[at].gone.filter(x => x.c !== d.open || x.g !== +d.g); focus = null; draw(); }
-  else if (b.id === "six") {
+  else if (d.open) { states[at].gone = states[at].gone.filter(x => x.c !== d.open || x.g !== +d.g); sel = null; draw(); }
+  else if (b.id === "six" || b.id === "six2") {
     // The real six replace whatever was typed for this game, so the board is the one the check below uses.
     states[at].gone = states[at].gone.filter(x => !(x.g === game && x.live));
     states[at].bans[game] = firstSix(m.record[game - 1]).map(x => ({ ...x, n: ++entries }));
-    focus = null; draw();
+    sel = null; draw();
   }
   else if (b.id === "show") { shown = true; draw(); }
-  else if (b.id === "reset") { states[at] = { gone: record(m, played()), bans: {} }; focus = null; draw(); }
+  else if (b.id === "reset") { states[at] = { gone: record(m, played()), bans: {} }; sel = null; next = false; draw(); }
   else if (b.id === "copy") navigator.clipboard.writeText(planText()).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy this plan as text"; }, 1500); });
 });
 $("add").addEventListener("submit", ev => {
@@ -325,16 +383,18 @@ $("add").addEventListener("submit", ev => {
   const typed = $("champ").value.trim().toLowerCase(), how = ev.submitter.value;
   const problem = enter(NAMES.find(x => x.toLowerCase() === typed), how, how.startsWith("ban") ? game : +$("inGame").value);
   if (problem) { $("champ").setCustomValidity(problem); $("champ").reportValidity(); return; }
-  $("champ").value = ""; focus = null; draw();
-  // On a phone the keyboard would cover the new names: close it and put the entry box at the top.
-  if (narrow.matches) { $("champ").blur(); document.querySelector(".enter").scrollIntoView(); } else $("champ").focus();
+  $("champ").value = ""; sel = null; draw();
+  // On a phone the keyboard would cover the board: close it.
+  if (narrow.matches) { $("champ").blur(); document.body.classList.remove("typing"); scrollTo(0, 0); } else $("champ").focus();
 });
+const narrow = matchMedia("(max-width:820px)");
+$("champ").addEventListener("focus", () => document.body.classList.add("typing"));
 $("champ").addEventListener("input", () => $("champ").setCustomValidity(""));
 $("series").addEventListener("change", ev => openSeries(+ev.target.value));
 
 const NAMES = DATA.champions;
 $("names").innerHTML = NAMES.map(c => `<option value="${esc(c)}">`).join("");
-$("us").textContent = DATA.us;
+$("us").textContent = `${DATA.us} against`;
 $("series").innerHTML = DATA.matchups.map((x, i) => `<option value="${i}">${esc(x.opponent)}, ${x.date ? niceDate(x.date) : "next series"}</option>`).join("");
 const first = Math.max(0, DATA.matchups.findIndex(x => x.record.length));
 $("series").value = first;

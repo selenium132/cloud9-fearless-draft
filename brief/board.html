@@ -5,111 +5,180 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>What's Left: Fearless draft board</title>
 <style>
-:root{--ink:#14171c;--soft:#59616d;--line:#cfd4da;--paper:#fff;--tint:#f2f4f6;--them:#b42318;--us:#0a58a8;--bar:#f3cdc8}
+/*FONTS*/
+:root{--ink:#14171c;--soft:#59616d;--line:#cfd4da;--tint:#f1f3f5;--them:#b42318;--us:#0a58a8;--them2:#f3b9b2;--us2:#a9c9ea}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.4 "Helvetica Neue",Arial,sans-serif}
+body{margin:0;background:#fff;color:var(--ink);font:500 17px/1.35 "Barlow Semi Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif}
 button,select,input{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:1px solid var(--ink);border-radius:3px;padding:7px 12px}
+button{cursor:pointer;background:#fff;border:1px solid var(--ink);border-radius:3px;padding:6px 11px}
 button:hover{background:var(--tint)}
-:focus-visible{outline:3px solid var(--us);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
-header{border-bottom:3px solid var(--ink)}
-header .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;padding-top:12px;padding-bottom:12px}
-header strong{font-size:20px}
-select{padding:6px 8px;border:1px solid var(--ink);border-radius:3px;background:#fff;max-width:100%}
-.games{display:flex}
-.games button{border-radius:0;margin-left:-1px;min-width:46px}
-.games button[aria-pressed=true]{background:var(--ink);color:#fff}
-h1{font-size:34px;line-height:1.15;margin:22px 0 4px;letter-spacing:-.01em}
-.sub{color:var(--soft);margin:0 0 18px}
-h2{font-size:20px;margin:0 0 8px}
-#decide{font-size:25px;margin-bottom:12px}
-.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 36px;align-items:start}
-.pick{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:2px 16px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
-.pick .n{font-size:32px;font-weight:700;color:var(--them);line-height:1}
-.pick .n small{display:block;font-size:13px;font-weight:400;color:var(--soft);margin-top:3px}
-.pick .c{font-size:23px;font-weight:700;border:0;padding:0;text-align:left;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-.pick p{margin:2px 0 0}
-.pick .do{color:var(--us);font-weight:700}
-.pick .acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}.acts button{padding:6px 10px}
-.enter{border:1px solid var(--ink);border-radius:3px;padding:12px 14px;margin-bottom:22px}.enter p{margin:0 0 8px}.enter form{margin:0}
-.log{display:flex;gap:6px;overflow-x:auto;margin-top:10px}.log:empty{display:none}
-.log button{flex:none;padding:3px 9px;font-size:15px;border-color:var(--line)}.log .ban{text-decoration:line-through}
-.log .t{border-left:4px solid var(--them)}.log .u{border-left:4px solid var(--us)}
-#plan{border-top:3px solid var(--ink);padding-top:16px}#plan h2{font-size:25px}#plan>p{max-width:900px}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
-.plans{table-layout:fixed}.plans th:first-child{width:24%}.plans td,.plans th{vertical-align:top}.plans thead th{color:var(--ink);font-weight:700;font-size:19px}
-.plans tbody th small{display:block;font-weight:400;color:var(--soft);font-size:15px}
-.plans span{display:inline-block;margin:0 14px 2px 0;white-space:nowrap}.plans .hot{font-weight:700;color:var(--us)}.plans .off{color:var(--soft);text-decoration:line-through}
-#plan .note{color:var(--soft);font-size:15px}
-[hidden]{display:none!important}.m{display:none}
-aside{background:var(--tint);padding:18px 20px;min-height:330px}
-aside h2{font-size:23px}
-aside dl{margin:0}
-aside dt{font-weight:700;margin-top:12px}
-aside dd{margin:2px 0 0}
-section{margin:0 0 34px}
+:focus-visible{outline:3px solid #e29b00;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+header .wrap{display:flex;gap:18px;align-items:center;padding-top:9px;padding-bottom:9px}
+header{border-bottom:1px solid var(--line)}
+header strong{font-size:22px;font-weight:700}
+.for{color:var(--soft)}
+header label{margin-left:auto}
+select{padding:5px 8px;border:1px solid var(--ink);border-radius:3px;background:#fff;max-width:100%}
+.ask{display:flex;gap:20px;align-items:center;margin:10px 0}
+h1{font-size:32px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.005em}
+
+/* what to look at */
+.pick{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:12px}
+.likely{display:flex;gap:6px;align-items:center}
+.likely>span{color:var(--soft);margin-right:4px}
+.likely button b{font-weight:700;color:var(--them);margin-left:6px}
+.likely button[aria-pressed=true]{background:var(--ink);color:#fff}
+.likely button[aria-pressed=true] b{color:#fff}
+#go{background:var(--ink);color:#fff;font-weight:700;font-size:19px;padding:8px 18px;margin-left:auto;flex:none}
+#go:hover{background:#333a44}
+form{display:flex;gap:6px;align-items:center;margin-left:auto}
+input{padding:6px 9px;border:1px solid var(--ink);border-radius:3px;min-width:0;width:170px}
+
+/* the board */
+.stage{border-top:3px solid var(--ink)}
+.score,.row{display:grid;grid-template-columns:minmax(0,1fr) 270px minmax(0,1fr);gap:0 18px}
+.score{align-items:center;padding:8px 0 8px}
+.side{display:flex;align-items:baseline;gap:10px;font-size:20px;font-weight:700}
+.side.u{color:var(--us);justify-content:flex-end}.side.t{color:var(--them)}
+.side em{font-style:normal;font-size:50px;line-height:.9;font-variant-numeric:tabular-nums}
+.side small{font-size:16px;font-weight:500;color:var(--soft)}
+.bans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 42px}
+.bans>button{grid-column:1/-1;font-size:14px;padding:2px 6px}
+.bans p{grid-column:1/-1;margin:0;text-align:center;color:var(--soft);font-size:14px;line-height:1.1}
+.bans div{display:flex;flex-wrap:wrap;gap:0 7px;justify-content:flex-end}.bans div+div{justify-content:flex-start}
+.bans div button{border:0;padding:0;font-size:14px;line-height:16px;text-decoration:underline dotted 1px;text-underline-offset:3px}
+.row{border-top:1px solid var(--line);padding:8px 0 4px;min-height:76px}
+.half{display:flex;gap:12px}
+.half.u{flex-direction:row-reverse}
+.half h3{font-size:18px;line-height:1.1;margin:3px 0 0;width:78px;flex:none;font-weight:700}
+.half.u h3{text-align:left;order:1}.half.t h3{order:1;text-align:right;margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;flex:1}
+.half.u .chips{justify-content:flex-end}
+.chip{border:0;border-radius:2px;padding:4px 9px;line-height:20px;font-size:16px;white-space:nowrap;color:#fff;transition:background-color .25s,color .25s,box-shadow .25s}
+.u .chip{background-color:var(--us)}.t .chip{background-color:var(--them)}
+.chip:hover{filter:brightness(1.12)}
+.chip.gone{background-color:#fff;color:#7b8490;box-shadow:inset 0 0 0 1px var(--line)}
+.chip.ban{color:var(--ink);background:repeating-linear-gradient(135deg,#d6dae0 0 4px,#fff 4px 8px)}
+.chip.new{background-color:#fff;box-shadow:inset 0 0 0 2px var(--them);color:var(--them)}
+.chip.sel{outline:3px solid var(--ink);position:relative;z-index:1}
+.chip.hit{background-color:var(--ink)!important;color:#fff!important}
+.chip b{font-weight:700;margin-left:5px}
+.mid{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;align-items:center;margin-bottom:4px}
+.mid svg{width:26px;height:26px;margin:auto;display:block;fill:none;stroke:var(--soft);stroke-width:2}
+.slot{height:44px;border:2px dashed var(--line);border-radius:3px;display:grid;place-items:center;font-size:17px;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap}
+button.slot{padding:0;width:100%}.slot.on{border:0}.slot.u.on{background:var(--us)}.slot.t.on{background:var(--them)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--soft);font-size:15px;margin:2px 0 10px;align-items:center}
+.key i{display:inline-block;width:15px;height:15px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+.key .a{background:linear-gradient(90deg,var(--us) 50%,var(--them) 50%)}.key .b{box-shadow:inset 0 0 0 1px #969da6}.key .c{background:repeating-linear-gradient(135deg,#b6bcc5 0 3px,#fff 3px 6px)}
+.key button{margin-left:auto;font-size:15px;padding:3px 10px}
+
+/* two next games */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.next{display:grid;grid-template-rows:subgrid;grid-row:span 8;border-top:6px solid var(--ink);animation:part .35s ease-out}
+.next:first-child{--from:60px}.next:last-child{--from:-60px}
+@keyframes part{from{opacity:0;transform:translateX(var(--from))}}
+.next header{border:0;display:flex;align-items:center;gap:12px;padding:8px 0 4px}
+.next h2{margin:0;font-size:25px;line-height:1.1}
+.next header button{margin-left:auto}
+.next>p{margin:0 0 6px;font-size:17px;min-height:23px}
+.next .score{grid-template-columns:1.45fr 1fr;padding:0 0 8px}
+.next .side,.next .side.u{justify-content:flex-start;font-size:17px}
+.next .side em{font-size:44px}
+.next .row{grid-template-columns:1.45fr 1fr;padding:6px 0 3px;min-height:62px}
+.next .half,.next .half.u{gap:0;flex-direction:row}
+.who{font-size:15px;color:var(--soft);line-height:25px;width:66px;flex:none}
+.gauge{flex-basis:100%;height:9px;background:var(--tint);margin-top:2px}.gauge i{display:block;height:100%}.u .gauge i{background:var(--us)}.t .gauge i{background:var(--them)}
+.next .side{flex-wrap:wrap}
+.next .half .chips,.next .half.u .chips{justify-content:flex-start}
+.next .chip{color:var(--ink);padding:3px 7px;font-size:15px;line-height:19px}
+.next .u .chip{background:linear-gradient(90deg,var(--us2) var(--w),#fff var(--w));box-shadow:inset 0 0 0 1px var(--us2)}
+.next .t .chip{background:linear-gradient(90deg,var(--them2) var(--w),#fff var(--w));box-shadow:inset 0 0 0 1px var(--them2)}
+.next .chip.gone{background:#fff!important;box-shadow:inset 0 0 0 1px var(--line)!important;color:#6d7682;text-decoration:line-through}
+.next .chip.key1{box-shadow:inset 0 0 0 2px var(--ink)!important;font-weight:700}
+.next .row.quiet .chip{opacity:.62}
+
+/* games 1 to 5 */
+.unit{margin:0 0 4px;font-size:15px;color:var(--soft)}
+#strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 0 8px}
+#strip button{border:0;border-top:4px solid var(--line);border-radius:0;padding:5px 0 0;text-align:left;font-size:16px;line-height:1.1}
+#strip button.now{border-color:var(--ink)}#strip button:disabled{cursor:default;color:#7b8490;background:none}
+#strip em{display:flex;justify-content:space-between;font-style:normal;font-weight:700;margin-bottom:4px}#strip em small{font-weight:500;color:var(--soft)}
+#strip span{display:flex;align-items:center;gap:6px;height:16px;margin-top:3px;background:var(--tint);padding-right:56px}
+#strip i{height:100%;flex:none;background:var(--us)}#strip .them i{background:var(--them)}
+#strip b{font-size:15px;white-space:nowrap}#strip i.more{opacity:.35;margin-left:-6px;min-width:4px}#strip span small{margin-right:-56px;color:var(--soft)}
+.honest{margin:0 0 26px;color:var(--soft);font-size:15px}
+
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;font-size:20px;font-weight:700;padding:11px 0}
+details>div{padding:0 0 20px;max-width:980px}
+details p{margin:0 0 9px}
+.past{display:grid;grid-template-columns:70px 1fr;gap:6px 12px}.past button{padding:3px 9px;margin:0 5px 5px 0;border-color:var(--us)}.past button.t{border-color:var(--them)}
+#six2,#all{display:none}
+dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:1px 0 0}
 table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:9px 10px 9px 0;border-top:1px solid var(--line);vertical-align:middle}
-thead th{border:0;color:var(--soft);font-weight:400;font-size:15px;padding-bottom:4px}
-td button{border:0;border-radius:0;width:100%;text-align:left;padding:6px 8px;background:linear-gradient(90deg,var(--bar) var(--w),var(--tint) var(--w))}
-td button:hover{outline:1px solid var(--ink)}
-td button b{float:right;font-weight:400;padding-left:8px}
-.gone{display:grid;grid-template-columns:78px 1fr;gap:6px 12px}
-.gone button{border:1px solid var(--line);padding:3px 9px;margin:0 5px 5px 0;font-size:15px}
-.gone .t{border-left:4px solid var(--them)}.gone .u{border-left:4px solid var(--us)}
-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-input{padding:7px 9px;border:1px solid var(--ink);border-radius:3px;min-width:0;width:190px}
-.two{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:0 36px}
-.answer li{margin:4px 0}.answer ul{padding-left:20px;margin:10px 0}
+th,td{text-align:left;padding:8px 14px 8px 0;border-top:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:170px minmax(0,1fr) 60px;gap:10px;align-items:center;margin:4px 0}
+.bar i{height:16px;display:block;background:#969da6}.bar i.a{background:var(--them)}
 footer{border-top:1px solid var(--line);color:var(--soft);font-size:15px;padding:16px 0 40px}
 footer p{margin:0 0 8px;max-width:900px}
-#track{border-top:1px solid var(--line);margin:16px 0;padding-top:12px}#track h2{font-size:17px}#track p{margin:6px 0 0;color:var(--soft);font-size:15px}
-.bar{display:grid;grid-template-columns:170px minmax(0,1fr) 44px;grid-template-areas:"l b v";gap:10px;align-items:center;margin:4px 0}
-.bar i{grid-area:b;height:16px;display:block}.bar span{grid-area:l}.bar b{grid-area:v}.bar .a{background:var(--them)}.bar .b{background:#969da6}
+
 @media(max-width:820px){
- .main,.two{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 16px}h1{font-size:27px}aside{margin-top:20px;min-height:0}
- .pick{grid-template-columns:66px minmax(0,1fr)}.pick .n{font-size:26px}.pick .acts{grid-column:1/-1;flex-direction:row;margin-top:5px}.acts button{flex:1;padding:6px 2px;font-size:15px;white-space:nowrap}
- .pick+aside{margin:0 0 14px}.enter{padding:10px 12px;margin-bottom:16px}.enter form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.enter input{grid-column:1/-1;width:100%}.enter select:not([hidden])~button{order:1}.enter select{grid-column:1/-1}.enter form button{padding:9px 2px;font-size:15px;white-space:nowrap}
- .enter p{font-size:15px}#decide{font-size:21px;margin-bottom:6px}.pick{padding:9px 0;gap:2px 12px}.pick .do{display:none}.pick .n small{font-size:12px}.pick p{font-size:15px}.pick .c{font-size:21px}
- .plans tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;border-top:1px solid var(--line);padding:9px 0}.plans thead tr{border:0}.plans thead th:first-child{display:none}.plans td,.plans th{border:0;padding:0}.plans tbody th{grid-column:1/-1;width:auto!important}.plans tbody th small{display:inline;margin-left:6px}.plans span{display:block;margin:0}
- .five thead{display:none}.m{display:inline}.main{margin-bottom:28px}.five tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid var(--line);padding:9px 0}
- .five th,.five td{border:0;padding:0}.five th,.five td.g{grid-column:1/-1}td button{font-size:15px;padding:6px 5px}td button b{float:none;display:block;padding:0}
+ .wrap{padding:0 14px}.for{display:none}header label{min-width:0}header label span{display:none}header strong{white-space:nowrap}
+ main{display:flex;flex-direction:column}.ask,.pick{display:contents}h1{font-size:25px;margin:6px 0;order:-3}.likely{order:-2;margin-bottom:7px}h1{text-wrap:balance}#stage{order:0}.unit,#strip{order:1}.unit{display:none}#strip~*{order:3}
+.likely{width:100%}.likely>span{display:none}.likely button{flex:1;padding:8px 2px;white-space:nowrap;font-size:16px}
+ #go{order:-1;width:100%;padding:8px;margin:0 0 9px}
+ #add{order:2;margin:4px 0 12px;display:grid;grid-template-columns:repeat(4,1fr);width:100%}#add input,#add select{grid-column:1/-1;width:100%}#add button{padding:8px 0;font-size:15px}
+ #add #six2{display:block;grid-column:1/-1}body:not(.typing) #add button:not(#six2),body:not(.typing) #inGame{display:none}
+ .score,.row{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+ .score .bans{grid-column:1/-1;order:3;margin-top:6px}.bans p{display:none}.score.nobans .bans{display:none}
+ .side,.side.u{display:block;font-size:16px;line-height:1.1}.side em{font-size:38px;margin-right:6px}.side small{font-size:14px}.side span{display:block}
+ .half,.half.u{display:block}.half h3,.half.u h3,.half.t h3{width:auto;text-align:left;margin:0 0 4px;font-size:15px}
+ .half.u .chips{justify-content:flex-start}.mid{display:none}
+ .row{min-height:0;padding:6px 0}.chips{gap:3px}.chip{font-size:14px;line-height:17px;padding:3px 5px}
+ .chip.gone{font-size:0;width:12px;height:23px;padding:0}
+ .chip.done::before{content:"Picked ";font-weight:500}
+ .key{gap:2px 10px;font-size:14px;margin:0 0 3px}.key .open{display:none}.key button{margin:0 0 0 auto;font-size:14px;padding:2px 7px}.key i{margin-right:4px}
+ .two{gap:0 14px}.next header{display:block;padding:6px 0 2px}.next header button{margin:6px 0 0;width:100%}.next h2{font-size:20px}
+ .next>p{font-size:15px}.next .half,.next .half.u{display:block}.who{display:block;line-height:20px}.next .score{grid-template-columns:1fr;gap:6px}.next .side em{font-size:34px}
+ .next .row{display:block}.next .row.quiet{display:none}.every .next .row.quiet{display:block}#all{display:block}.next .chips{margin-bottom:4px}
+ .next .chip.gone{font-size:14px;width:auto;height:auto;padding:3px 5px}
+ #strip{gap:5px}#strip i.more{margin-left:-3px}#strip span:has(.more) i{display:none}#strip span:has(.more){padding-left:3px}#strip .us:has(.more) b{color:var(--us)}#strip .them:has(.more) b{color:var(--them)}#strip button{font-size:14px}#strip em small{display:none}#strip span small{display:none}#strip span{padding-right:20px;gap:3px}#strip b{font-size:13px;margin-right:-20px}
+ .bar{grid-template-columns:120px minmax(0,1fr) 54px;gap:8px}
 }
-@media print{button.x,.enter,.acts,.tabs,.games,aside{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
 <strong>What's Left</strong>
-<label><span id="us"></span> against <select id="series"></select></label>
-<div class="games" id="games" role="group" aria-label="Game to prepare"></div>
+<span class="for">League of Legends draft prep for coaches</span>
+<label><span id="us"></span> <select id="series" aria-label="Series"></select></label>
 </div></header>
 <main class="wrap">
-<h1 id="title"></h1>
-<p class="sub" id="sub"></p>
-<section class="enter"><p id="count" aria-live="polite"></p>
-<form id="add"><input id="champ" list="names" aria-label="Champion to enter" placeholder="Type a champion" autocomplete="off"><datalist id="names"></datalist><select id="inGame" aria-label="Game of this pick"></select><button value="t">They pick</button><button value="u">We pick</button><button value="banT">They ban</button><button value="banU">We ban</button></form>
-<div class="log" id="log"></div></section>
-<div class="main">
-<section aria-live="polite"><h2 id="decide"></h2><div id="top"></div>
-<div id="track"></div>
-<button class="x" id="copy" type="button">Copy this plan as text</button></section>
-<aside id="why" aria-live="polite"></aside>
+<div class="ask"><h1 id="title" aria-live="polite"></h1><button type="button" id="go"></button></div>
+<div class="pick">
+<div class="likely" id="likely" role="group"></div>
+<form id="add"><input id="champ" list="names" aria-label="Champion to enter" placeholder="Enter a champion" autocomplete="off"><datalist id="names"></datalist><select id="inGame" aria-label="Game of this pick"></select><button value="u">We pick</button><button value="t">They pick</button><button value="banU">We ban</button><button value="banT">They ban</button><button type="button" id="six2">Load the six real first bans</button></form>
 </div>
-<section id="plan"></section>
-<section><h2 id="fiveTitle"></h2><table class="five"><thead><tr><th>Player</th><th>Past games on champions now gone</th><th colspan="3">Most likely picks that are still open</th></tr></thead><tbody id="five"></tbody></table></section>
-<div class="two">
-<section><h2>Gone for the series</h2><div class="gone" id="gone"></div>
-<button type="button" id="reset"></button></section>
-<section class="answer"><h2 id="checkTitle"></h2><div id="check"></div></section>
-</div>
-<section><h2 id="bansTitle"></h2><p id="bans"></p></section>
-<footer><p>A large percentage is the chance that one of their five picks the champion in this game; in a player's row, that this player does. If it is banned or taken first, that counts as not picked. It is not the chance to win. With all ten bans in, percentages above 20% have read 2 to 5 points high.</p>
-<p><!--CREDIT--></p></footer>
+<div id="stage"></div>
+<p class="unit">Comfort picks left when each game starts</p>
+<nav id="strip" aria-label="Games of the series"></nav>
+<p class="honest" id="honest"></p>
+<details id="dWhy"><summary id="whyTitle"></summary><div id="why"></div></details>
+<details><summary id="fiveTitle"></summary><div><table><tbody id="five"></tbody></table></div></details>
+<details><summary>How often these names were right</summary><div id="track"></div></details>
+<details><summary>How the next game is worked out</summary><div id="how"></div></details>
+<details id="dCheck"><summary id="checkTitle"></summary><div id="check"></div></details>
+<details id="dGone"><summary>Picks so far</summary><div class="past" id="gone"></div></details>
+<details><summary id="bansTitle"></summary><div id="bans"></div></details>
+<p style="border-top:1px solid var(--line);padding-top:14px"><button type="button" id="copy">Copy this plan as text</button> <button type="button" id="reset"></button></p>
+<footer><p><!--CREDIT--></p></footer>
 </main>
 <script>
 /*LOGIC*/
+/*STRIP*/
 const DATA=/*DATA*/null;
 /*VIEW*/
 </script>

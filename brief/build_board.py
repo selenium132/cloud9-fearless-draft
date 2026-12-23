@@ -9,6 +9,7 @@ The page holds only counts per player and the draft records of the listed series
 from __future__ import annotations
 
 import argparse
+import base64
 import collections
 import datetime as dt
 import json
@@ -116,9 +117,12 @@ def track():
 def render(data, credit=""):
     page = (HERE / "board.html").read_text(encoding="utf-8")
     script = (HERE / "board_logic.js").read_text(encoding="utf-8").replace("export ", "")
+    strip = (HERE / "series_strip.js").read_text(encoding="utf-8").replace("export ", "")
     view = (HERE / "board_view.js").read_text(encoding="utf-8")
+    fonts = "".join('@font-face{font-family:"Barlow Semi Condensed";font-weight:%s;src:url(data:font/woff2;base64,%s)}'
+                    % (w, base64.b64encode((HERE / "fonts" / f"bsc{w}.woff2").read_bytes()).decode()) for w in (500, 700))
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    return (page.replace("/*LOGIC*/", script).replace("/*VIEW*/", view)
+    return (page.replace("/*FONTS*/", fonts).replace("/*LOGIC*/", script).replace("/*STRIP*/", strip).replace("/*VIEW*/", view)
             .replace("/*DATA*/null", blob).replace("<!--CREDIT-->", credit))
 
 
